@@ -19,36 +19,14 @@ from functools import lru_cache
 from importlib.resources import files
 from math import floor
 
-from zetalmanac_core import gregorian
+from zetalmanac_core import gregorian, teks
+from zetalmanac_core.galat import GalatInput
+from zetalmanac_core.teks import Lang
 
 STEMS = "甲乙丙丁戊己庚辛壬癸"
 BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
-SHIO = (
-    "Tikus",
-    "Kerbau",
-    "Macan",
-    "Kelinci",
-    "Naga",
-    "Ular",
-    "Kuda",
-    "Kambing",
-    "Monyet",
-    "Ayam",
-    "Anjing",
-    "Babi",
-)
-ELEMEN = (
-    "Kayu",
-    "Kayu",
-    "Api",
-    "Api",
-    "Tanah",
-    "Tanah",
-    "Logam",
-    "Logam",
-    "Air",
-    "Air",
-)
+SHIO = teks.SHIO["id"]
+ELEMEN = teks.ELEMEN["id"]
 
 RD_1929 = gregorian.to_rd(1929, 1, 1)
 OFFSET_SEBELUM_1929 = (7 + 45 / 60 + 40 / 3600) / 24  # waktu lokal Beijing, dalam hari
@@ -83,19 +61,19 @@ class ChineseCalendar:
     def _new_moon_on_or_before(self, day: int) -> int:
         i = bisect_right(self.new_moons, day) - 1
         if i < 0 or i + 1 >= len(self.new_moons):
-            raise ValueError(f"RD {day} di luar rentang data kalender China")
+            raise GalatInput("china_rentang", rd=day)
         return self.new_moons[i]
 
     def _next_new_moon(self, day: int) -> int:
         i = bisect_right(self.new_moons, day)
         if i >= len(self.new_moons):
-            raise ValueError(f"RD {day} di luar rentang data kalender China")
+            raise GalatInput("china_rentang", rd=day)
         return self.new_moons[i]
 
     def _solstice_on_or_before(self, day: int) -> int:
         i = bisect_right(self.solstices, day) - 1
         if i < 0:
-            raise ValueError(f"RD {day} di luar rentang data kalender China")
+            raise GalatInput("china_rentang", rd=day)
         return self.solstices[i]
 
     def _has_zhongqi(self, start: int, end: int) -> bool:
@@ -114,7 +92,7 @@ class ChineseCalendar:
             self.solstices, m11 - 1
         )  # 冬至 pertama pada/setelah m11 (ada di bulan 11 ini)
         if i + 1 >= len(self.solstices):
-            raise ValueError(f"RD {m11} di luar rentang data kalender China")
+            raise GalatInput("china_rentang", rd=m11)
         next_m11 = self._new_moon_on_or_before(self.solstices[i + 1])
         starts = [m11]
         while starts[-1] < next_m11:
@@ -153,7 +131,7 @@ class ChineseCalendar:
     def to_rd(self, year: int, month: int, leap: bool, day: int) -> int:
         """(tahun, bulan, kabisat?, tanggal) -> RD."""
         if not 1 <= month <= 12:
-            raise ValueError(f"Bulan harus 1–12, didapat {month}")
+            raise GalatInput("bulan", bulan=month)
         # Bulan 1–10 ada di sui yang dimulai bulan 11 tahun sebelumnya; bulan 11–12 di sui tahun itu
         sui_year = year - 1 if month <= 10 else year
         m11 = self._month11_start(gregorian.to_rd(sui_year, 12, 31))
@@ -162,12 +140,14 @@ class ChineseCalendar:
             if number == month and is_leap == leap:
                 end = months[k + 1][0] if k + 1 < len(months) else next_m11
                 if not 1 <= day <= end - start:
-                    raise ValueError(
-                        f"Bulan ini hanya {end - start} hari, didapat tanggal {day}"
-                    )
+                    raise GalatInput("china_hari", jumlah=end - start, hari=day)
                 return start + day - 1
-        raise ValueError(
-            f"Tahun {year} tidak punya bulan {month}{' kabisat' if leap else ''}"
+        raise GalatInput(
+            "china_bulan_tidak_ada",
+            tahun=year,
+            bulan=month,
+            kabisat_id=" kabisat" if leap else "",
+            kabisat_en="leap " if leap else "",
         )
 
 
@@ -177,10 +157,9 @@ def year_ganzhi(year: int) -> str:
     return STEMS[i % 10] + BRANCHES[i % 12]
 
 
-def year_label(year: int) -> str:
-    """Tahun -> label Indonesia, misalnya 2026 -> 'Kuda Api'."""
-    i = (year - 4) % 60
-    return f"{SHIO[i % 12]} {ELEMEN[i % 10]}"
+def year_label(year: int, lang: Lang = "id") -> str:
+    """Tahun -> label shio, misalnya 2026 -> 'Kuda Api' (en: 'Fire Horse')."""
+    return teks.shio(year, lang)
 
 
 def day_ganzhi(rd: int) -> str:

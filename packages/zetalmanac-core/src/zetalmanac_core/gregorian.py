@@ -6,6 +6,8 @@ dari Reingold, Dershowitz & Clamen (1993); implementasi ditulis ulang sendiri.
 Penomoran tahun astronomis: tahun 0 = 1 SM, tahun -1 = 2 SM.
 """
 
+from zetalmanac_core.galat import GalatInput
+
 EPOCH = 1  # RD dari 1 Januari tahun 1 (Gregorian)
 
 _DAYS_IN_MONTH = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -19,7 +21,7 @@ def is_leap_year(year: int) -> bool:
 def days_in_month(year: int, month: int) -> int:
     """Jumlah hari dalam bulan tertentu."""
     if not 1 <= month <= 12:
-        raise ValueError(f"Bulan harus 1–12, didapat {month}")
+        raise GalatInput("bulan", bulan=month)
     if month == 2 and is_leap_year(year):
         return 29
     return _DAYS_IN_MONTH[month - 1]
@@ -29,8 +31,12 @@ def validate(year: int, month: int, day: int) -> None:
     """Tolak tanggal yang tidak ada, misalnya 30 Februari."""
     dim = days_in_month(year, month)
     if not 1 <= day <= dim:
-        raise ValueError(
-            f"Tanggal {year}-{month:02d}-{day:02d} tidak ada (bulan ini {dim} hari)"
+        raise GalatInput(
+            "tanggal_tidak_ada",
+            tanggal=f"{year}-{month:02d}-{day:02d}",
+            jumlah=dim,
+            jenis_id="",
+            jenis_en="Date",
         )
 
 

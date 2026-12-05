@@ -7,6 +7,8 @@ kode CALENDRICA 4.0), disederhanakan karena kita memakai tahun 0.
 Implementasi ditulis ulang sendiri.
 """
 
+from zetalmanac_core.galat import GalatInput
+
 EPOCH = -1  # RD dari 1 Januari tahun 1 (Julian) = 30 Desember tahun 0 (Gregorian)
 
 _DAYS_IN_MONTH = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -20,7 +22,7 @@ def is_leap_year(year: int) -> bool:
 def days_in_month(year: int, month: int) -> int:
     """Jumlah hari dalam bulan tertentu."""
     if not 1 <= month <= 12:
-        raise ValueError(f"Bulan harus 1–12, didapat {month}")
+        raise GalatInput("bulan", bulan=month)
     if month == 2 and is_leap_year(year):
         return 29
     return _DAYS_IN_MONTH[month - 1]
@@ -30,8 +32,12 @@ def validate(year: int, month: int, day: int) -> None:
     """Tolak tanggal yang tidak ada, misalnya 30 Februari."""
     dim = days_in_month(year, month)
     if not 1 <= day <= dim:
-        raise ValueError(
-            f"Tanggal Julian {year}-{month:02d}-{day:02d} tidak ada (bulan ini {dim} hari)"
+        raise GalatInput(
+            "tanggal_tidak_ada",
+            tanggal=f"{year}-{month:02d}-{day:02d}",
+            jumlah=dim,
+            jenis_id=" Julian",
+            jenis_en="Julian date",
         )
 
 
