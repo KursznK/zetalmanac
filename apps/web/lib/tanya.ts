@@ -36,7 +36,7 @@ export async function kirimPertanyaan(pertanyaan: string, turnstile: string, lan
     const resp = await fetch("/api/v1/tanya", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pertanyaan, turnstile }),
+      body: JSON.stringify({ pertanyaan, turnstile, bahasa: lang }),
     });
     const body: unknown = await resp.json().catch(() => null);
     if (!resp.ok) {

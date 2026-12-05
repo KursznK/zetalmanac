@@ -21,6 +21,10 @@ with every component validated or evaluated against independent data.
 - **Monthly calendar** with Hijri and Chinese dates side by side, and upcoming notable days.
 - **Ask** (`/tanya`): an assistant that answers only from a licensed corpus, cites its sources, and
   computes dates by calling the validated conversion engine instead of letting the LLM do arithmetic.
+- **Two languages:** Indonesian at `/` and English at [`/en`](https://zetalmanac.vercel.app/en)
+  (`/en/convert`, `/en/calendar`, `/en/validation`, `/en/ask`). Interface text lives in two
+  dictionary files (`apps/web/lib/kamus/`), and the API returns labels, calculation steps, and
+  error messages in either language (`lang=en`).
 
 ## Architecture
 
