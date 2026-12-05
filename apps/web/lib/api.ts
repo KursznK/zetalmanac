@@ -1,12 +1,17 @@
 // Pemanggil API konversi. Dipakai di server (Server Component), jadi memanggil API_ORIGIN langsung.
+// Parameter lang meminta label, langkah, dan pesan galat dalam bahasa itu (angka tidak berubah).
+import type { Lang } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
+
 export const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
 
+// Nama kalender untuk ditampilkan ada di kamus (kamus(lang).kalender[id]).
 export const KALENDER = [
-  { id: "gregorian", label: "Gregorian", contoh: "2026-11-05" },
-  { id: "julian", label: "Julian", contoh: "2026-10-23" },
-  { id: "hijri", label: "Hijriah (urfi)", contoh: "1448-05-24" },
-  { id: "china", label: "China", contoh: "2026-09-27" },
-  { id: "maya", label: "Maya (Hitungan Panjang)", contoh: "13.0.14.1.7" },
+  { id: "gregorian", contoh: "2026-11-05" },
+  { id: "julian", contoh: "2026-10-23" },
+  { id: "hijri", contoh: "1448-05-24" },
+  { id: "china", contoh: "2026-09-27" },
+  { id: "maya", contoh: "13.0.14.1.7" },
 ] as const;
 
 export type Kalender = (typeof KALENDER)[number]["id"];
@@ -42,21 +47,22 @@ export type Langkah = { judul: string; baris: string[] };
 
 export type HasilApi = { ok: true; data: HasilKonversi } | { ok: false; pesan: string };
 
-function pesanGalat(body: unknown): string {
+function pesanGalat(body: unknown, lang: Lang): string {
   if (typeof body === "object" && body !== null && "detail" in body) {
     const detail = (body as { detail: unknown }).detail;
     if (typeof detail === "string") return detail;
   }
-  return "Input tidak valid. Periksa format tanggal dan pilihan.";
+  return kamus(lang).api.inputTidakValid;
 }
 
-export async function konversi(opsi: Opsi): Promise<HasilApi> {
+export async function konversi(opsi: Opsi, lang: Lang): Promise<HasilApi> {
   const params = new URLSearchParams({
     from: opsi.from,
     date: opsi.date,
     scheme: opsi.scheme,
     epoch: opsi.epoch,
     correlation: opsi.correlation,
+    lang,
   });
   if (opsi.leap) params.set("leap", "true");
   if (opsi.afterSunset) params.set("after_sunset", "true");
@@ -66,10 +72,10 @@ export async function konversi(opsi: Opsi): Promise<HasilApi> {
   try {
     res = await fetch(`${API_ORIGIN}/v1/convert?${params}`);
   } catch {
-    return { ok: false, pesan: "API belum bisa dihubungi. Coba lagi sebentar lagi." };
+    return { ok: false, pesan: kamus(lang).api.tidakTerhubung };
   }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) return { ok: false, pesan: pesanGalat(body) };
+  if (!res.ok) return { ok: false, pesan: pesanGalat(body, lang) };
   return { ok: true, data: body as HasilKonversi };
 }
 
@@ -100,16 +106,17 @@ export type TabelBulan = {
 export async function bulan(
   year: number,
   month: number,
+  lang: Lang,
 ): Promise<{ ok: true; data: TabelBulan } | { ok: false; pesan: string }> {
-  const params = new URLSearchParams({ year: String(year), month: String(month) });
+  const params = new URLSearchParams({ year: String(year), month: String(month), lang });
   let res: Response;
   try {
     res = await fetch(`${API_ORIGIN}/v1/month?${params}`);
   } catch {
-    return { ok: false, pesan: "API belum bisa dihubungi. Coba lagi sebentar lagi." };
+    return { ok: false, pesan: kamus(lang).api.tidakTerhubung };
   }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) return { ok: false, pesan: pesanGalat(body) };
+  if (!res.ok) return { ok: false, pesan: pesanGalat(body, lang) };
   return { ok: true, data: body as TabelBulan };
 }
 
@@ -123,19 +130,20 @@ export type HariPenting = {
 
 export async function hariPenting(
   date: string,
+  lang: Lang,
 ): Promise<{ ok: true; data: HariPenting[] } | { ok: false; pesan: string }> {
   let res: Response;
   try {
-    res = await fetch(`${API_ORIGIN}/v1/upcoming?${new URLSearchParams({ date })}`);
+    res = await fetch(`${API_ORIGIN}/v1/upcoming?${new URLSearchParams({ date, lang })}`);
   } catch {
-    return { ok: false, pesan: "API belum bisa dihubungi. Coba lagi sebentar lagi." };
+    return { ok: false, pesan: kamus(lang).api.tidakTerhubung };
   }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) return { ok: false, pesan: pesanGalat(body) };
+  if (!res.ok) return { ok: false, pesan: pesanGalat(body, lang) };
   return { ok: true, data: body as HariPenting[] };
 }
 
-// Rata Die -> tanggal Gregorian "TTTT-BB-HH", untuk tautan ke /konversi.
+// Rata Die -> tanggal Gregorian "TTTT-BB-HH", untuk tautan ke halaman Konversi.
 // RD 719163 adalah 1 Januari 1970, titik nol waktu JavaScript.
 export function rdKeIso(rd: number): string {
   return new Date((rd - 719163) * 86_400_000).toISOString().slice(0, 10);

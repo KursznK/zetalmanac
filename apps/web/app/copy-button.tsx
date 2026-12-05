@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 // Tombol kecil untuk menyalin satu hasil ke papan klip. Ikon berubah jadi centang sebentar.
-export default function CopyButton({ teks, label }: { teks: string; label: string }) {
+// label dan tersalin datang dari kamus (bahasa halaman).
+export default function CopyButton({ teks, label, tersalinTeks }: { teks: string; label: string; tersalinTeks: string }) {
   const [tersalin, setTersalin] = useState(false);
 
   async function salin() {
@@ -45,7 +46,7 @@ export default function CopyButton({ teks, label }: { teks: string; label: strin
         )}
       </svg>
       <span className="sr-only" aria-live="polite">
-        {tersalin ? "Tersalin ke papan klip" : ""}
+        {tersalin ? tersalinTeks : ""}
       </span>
     </button>
   );

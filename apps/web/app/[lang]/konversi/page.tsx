@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
 import { KALENDER, konversi, type HasilKonversi, type Kalender, type Langkah } from "@/lib/api";
-import CopyButton from "../copy-button";
-import DateField from "../date-field";
-import { FormatHint, FromField, SelectField } from "../form-fields";
+import { bahasa, metaHalaman } from "@/lib/halaman";
+import { type Lang, tautan } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
+import CopyButton from "../../copy-button";
+import DateField from "../../date-field";
+import { FormatHint, FromField, SelectField } from "../../form-fields";
 
-export const metadata: Metadata = { title: "Konversi · Zetalmanac" };
+export function generateMetadata(props: PageProps<"/[lang]/konversi">) {
+  return metaHalaman(props.params, "konversi");
+}
 
 function satu(nilai: string | string[] | undefined): string | undefined {
   return Array.isArray(nilai) ? nilai[0] : nilai;
@@ -24,7 +28,9 @@ const EPOCH = ["civil", "astronomical"] as const;
 const KORELASI = ["584283", "584285", "584286"] as const;
 const ID_KALENDER = KALENDER.map((k) => k.id);
 
-export default async function KonversiPage(props: PageProps<"/konversi">) {
+export default async function KonversiPage(props: PageProps<"/[lang]/konversi">) {
+  const lang = await bahasa(props.params);
+  const t = kamus(lang);
   const sp = await props.searchParams;
   const tanggal = satu(sp.date)?.trim();
   const opsi = {
@@ -36,52 +42,52 @@ export default async function KonversiPage(props: PageProps<"/konversi">) {
     leap: satu(sp.leap) === "true",
     afterSunset: satu(sp.after_sunset) === "true",
   } as const;
-  const hasil = await konversi({ ...opsi, steps: true });
+  const hasil = await konversi({ ...opsi, steps: true }, lang);
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-14">
       <div className="flex flex-col gap-2">
-        <p className="font-caps text-sm tracking-[0.14em] text-accent">Konversi</p>
-        <h1 className="font-display text-[2.5rem] leading-tight sm:text-5xl">Konversi Tanggal</h1>
+        <p className="font-caps text-sm tracking-[0.14em] text-accent">{t.konversi.label}</p>
+        <h1 className="font-display text-[2.5rem] leading-tight sm:text-5xl">{t.konversi.judul}</h1>
       </div>
 
       {/* key: kalau alamat berubah (mis. dari tautan "Berikutnya"), isi formulir ikut diperbarui */}
       <form
         key={JSON.stringify(opsi)}
         method="get"
-        action="/konversi"
+        action={tautan(lang, "konversi")}
         className="border-[3px] border-double border-rule bg-surface p-1.5"
       >
         <div className="flex flex-wrap items-end gap-4 border-b border-rule p-5">
-          <DateField defaultValue={opsi.date} className="flex-[2_1_14rem]" />
-          <FromField defaultValue={opsi.from} className="flex-[1_1_11rem]" />
+          <DateField lang={lang} defaultValue={opsi.date} className="flex-[2_1_14rem]" />
+          <FromField lang={lang} defaultValue={opsi.from} className="flex-[1_1_11rem]" />
           <button
             type="submit"
             className="tombol inline-flex h-12 cursor-pointer items-center gap-2 bg-btn-bg px-6 font-bold text-btn-ink"
           >
-            Konversi{" "}
+            {t.form.konversi}{" "}
             <span className="panah" aria-hidden="true">
               →
             </span>
           </button>
         </div>
         <p className="px-5 pt-3 text-sm text-muted">
-          <FormatHint /> · Tahun SM ditulis negatif secara astronomis, contoh: 44 SM ={" "}
+          <FormatHint lang={lang} /> · {t.konversi.tahunSm}{" "}
           <span className="font-mono text-ink">-43</span>.
         </p>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4 p-5">
-          <SelectField label="Skema kabisat urfi" name="scheme" defaultValue={opsi.scheme} pendek>
+          <SelectField label={t.konversi.skema} name="scheme" defaultValue={opsi.scheme} pendek>
             {SKEMA.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </SelectField>
-          <SelectField label="Epoch Hijriah" name="epoch" defaultValue={opsi.epoch} pendek>
-            <option value="civil">Sipil (16 Juli 622 J)</option>
-            <option value="astronomical">Astronomis (15 Juli 622 J)</option>
+          <SelectField label={t.konversi.epoch} name="epoch" defaultValue={opsi.epoch} pendek>
+            <option value="civil">{t.konversi.epochSipil}</option>
+            <option value="astronomical">{t.konversi.epochAstronomis}</option>
           </SelectField>
-          <SelectField label="Korelasi Maya" name="correlation" defaultValue={opsi.correlation} pendek mono>
+          <SelectField label={t.konversi.korelasi} name="correlation" defaultValue={opsi.correlation} pendek mono>
             {KORELASI.map((k) => (
               <option key={k} value={k}>
                 {k}
@@ -97,7 +103,7 @@ export default async function KonversiPage(props: PageProps<"/konversi">) {
                 defaultChecked={opsi.afterSunset}
                 className="size-[18px] accent-btn-bg"
               />
-              Setelah magrib
+              {t.konversi.setelahMagrib}
             </label>
             <label className="leap-field min-h-11 cursor-pointer items-center gap-2">
               <input
@@ -107,14 +113,14 @@ export default async function KonversiPage(props: PageProps<"/konversi">) {
                 defaultChecked={opsi.leap}
                 className="size-[18px] accent-btn-bg"
               />
-              Bulan kabisat
+              {t.konversi.bulanKabisat}
             </label>
           </div>
         </div>
       </form>
 
       {hasil.ok ? (
-        <Hasil data={hasil.data} asal={opsi.from} />
+        <Hasil data={hasil.data} asal={opsi.from} lang={lang} />
       ) : (
         <p role="alert" className="border border-accent bg-surface p-5 text-ink">
           {hasil.pesan}
@@ -125,24 +131,27 @@ export default async function KonversiPage(props: PageProps<"/konversi">) {
 }
 
 function Kartu({
+  lang,
   judul,
   utama,
   catatan,
   asal = false,
 }: {
+  lang: Lang;
   judul: string;
   utama: string;
   catatan?: string;
   asal?: boolean;
 }) {
+  const t = kamus(lang);
   return (
     <div className="kartu-angkat flex min-w-0 flex-[1_1_17.5rem] flex-col gap-1 border border-rule bg-surface pt-3.5 pr-3.5 pb-4.5 pl-5">
       <div className="flex min-h-9 items-center gap-2.5">
         <h3 className="font-caps text-sm tracking-[0.08em] text-muted">{judul}</h3>
         {asal ? (
-          <span className="border border-accent px-2 text-xs leading-normal font-bold text-accent">Asal</span>
+          <span className="border border-accent px-2 text-xs leading-normal font-bold text-accent">{t.konversi.asal}</span>
         ) : null}
-        <CopyButton teks={utama} label={`Salin hasil ${judul}`} />
+        <CopyButton teks={utama} label={t.salin.label(judul)} tersalinTeks={t.salin.tersalin} />
       </div>
       <p className="pr-1.5 text-[22px] leading-snug font-medium">{utama}</p>
       {catatan ? <p className="pr-1.5 text-sm text-muted">{catatan}</p> : null}
@@ -150,41 +159,53 @@ function Kartu({
   );
 }
 
-function Hasil({ data, asal }: { data: HasilKonversi; asal: Kalender }) {
+function Hasil({ data, asal, lang }: { data: HasilKonversi; asal: Kalender; lang: Lang }) {
+  const t = kamus(lang);
   const { gregorian, julian, hijri, china, maya } = data;
   return (
     <section aria-labelledby="hasil" className="flex flex-col gap-4">
       <h2 id="hasil" className="font-display text-3xl">
-        Hasil
+        {t.konversi.hasil}
       </h2>
       <div className="flex flex-wrap gap-4">
-        <Kartu judul="Gregorian" utama={`${data.hari}, ${gregorian.label}`} asal={asal === "gregorian"} />
-        <Kartu judul="Julian" utama={julian.label} asal={asal === "julian"} />
         <Kartu
-          judul="Hijriah · Urfi"
+          lang={lang}
+          judul={t.hasil.gregorian}
+          utama={`${data.hari}, ${gregorian.label}`}
+          asal={asal === "gregorian"}
+        />
+        <Kartu lang={lang} judul={t.hasil.julian} utama={julian.label} asal={asal === "julian"} />
+        <Kartu
+          lang={lang}
+          judul={t.hasil.hijri}
           utama={hijri.label}
-          catatan={`Skema ${hijri.scheme}, Epoch ${hijri.epoch === "civil" ? "Sipil" : "Astronomis"}${
-            hijri.after_sunset ? ", setelah magrib" : ""
-          }`}
+          catatan={t.konversi.catatanHijri(hijri.scheme, hijri.epoch === "civil", hijri.after_sunset)}
           asal={asal === "hijri"}
         />
         <Kartu
-          judul="China"
+          lang={lang}
+          judul={t.hasil.china}
           utama={china ? `${china.label} · ${china.year_ganzhi}` : "—"}
           catatan={
             china
-              ? `Tahun ${china.year_label} · bulan ${china.month}${china.leap ? " kabisat" : ""} hari ${china.day} · hari ${china.day_ganzhi}`
-              : "Hanya tersedia untuk 1901–2100."
+              ? t.konversi.catatanChina(china.year_label, china.month, china.leap, china.day, china.day_ganzhi)
+              : t.hasil.hanyaChina
           }
           asal={asal === "china"}
         />
         <Kartu
-          judul="Maya"
+          lang={lang}
+          judul={t.hasil.maya}
           utama={maya.long_count}
-          catatan={`${maya.tzolkin} · ${maya.haab} · ${maya.lord_of_night} · Korelasi ${maya.correlation}`}
+          catatan={t.konversi.catatanMaya(maya.tzolkin, maya.haab, maya.lord_of_night, maya.correlation)}
           asal={asal === "maya"}
         />
-        <Kartu judul="Hitungan Hari" utama={`JDN ${data.jdn}`} catatan={`RD ${data.rd} · Rata Die`} />
+        <Kartu
+          lang={lang}
+          judul={t.konversi.hitunganHari}
+          utama={`JDN ${data.jdn}`}
+          catatan={t.konversi.rataDie(data.rd)}
+        />
       </div>
       {data.steps ? (
         <details className="border border-rule bg-surface">
@@ -203,18 +224,18 @@ function Hasil({ data, asal }: { data: HasilKonversi; asal: Kalender }) {
             >
               <path d="M9 6l6 6-6 6" />
             </svg>
-            Tunjukkan langkah
+            {t.konversi.tunjukkanLangkah}
           </summary>
           <div className="flex flex-wrap border-t border-rule">
             {data.steps.gregorian ? (
-              <BlokLangkah judul="Gregorian → RD" langkah={data.steps.gregorian} />
+              <BlokLangkah judul={t.konversi.langkahGregorian} langkah={data.steps.gregorian} />
             ) : null}
-            <BlokLangkah judul={`RD → Hijriah urfi (skema ${hijri.scheme})`} langkah={data.steps.hijri} />
-            <BlokLangkah judul={`RD → Maya (korelasi ${maya.correlation})`} langkah={data.steps.maya} />
+            <BlokLangkah judul={t.konversi.langkahHijri(hijri.scheme)} langkah={data.steps.hijri} />
+            <BlokLangkah judul={t.konversi.langkahMaya(maya.correlation)} langkah={data.steps.maya} />
           </div>
           <p className="border-t border-rule px-5 py-3 text-sm text-muted">
-            Rumus mengikuti Reingold &amp; Dershowitz, <em>Calendrical Calculations</em>. Setiap langkah
-            dihitung ulang dan dicocokkan dengan jawaban di atas.
+            {t.konversi.rumusSebelum} <em>{t.konversi.rumusBuku}</em>
+            {t.konversi.rumusSesudah}
           </p>
         </details>
       ) : null}

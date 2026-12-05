@@ -3,25 +3,29 @@
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import type { HariBulan } from "@/lib/api";
-
-const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+import { type Lang, tautan } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 
 // Kisi satu bulan. Komponen klien karena menyimpan tanggal yang sedang dipilih:
 // klik sebuah sel menampilkan rinciannya di panel atas, tanpa memanggil API lagi
 // (semua data bulan itu sudah dikirim server lewat prop `days`).
 export default function Kisi({
+  lang,
   days,
   year,
   month,
   monthName,
   hariIni,
 }: {
+  lang: Lang;
   days: HariBulan[];
   year: number;
   month: number;
   monthName: string;
   hariIni: number | null;
 }) {
+  const t = kamus(lang);
+  const NAMA_HARI = t.bulanan.namaHari;
   const [pilih, setPilih] = useState(hariIni ?? days[0]?.day ?? 1);
   const p = days.find((h) => h.day === pilih) ?? days[0];
   const kosong = days[0]?.weekday ?? 0;
@@ -30,22 +34,22 @@ export default function Kisi({
     <>
       {p ? (
         <section
-          aria-label="Tanggal dipilih"
+          aria-label={t.bulanan.tanggalDipilih}
           aria-live="polite"
           className="border-[3px] border-double border-rule bg-surface p-1.5"
         >
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3.5 px-5 py-3.5">
-            <Rinci label="Tanggal Dipilih" className="flex-[1_1_15rem]">
+            <Rinci label={t.bulanan.tanggalDipilih} className="flex-[1_1_15rem]">
               <span className="text-2xl">
                 {NAMA_HARI[p.weekday]}, {p.day} {monthName} {year}
               </span>
             </Rinci>
-            <Rinci label="Hijriah · Urfi" className="flex-[1_1_11rem]">
-              {p.hijri.day} {p.hijri.month_name} {p.hijri.year} H
+            <Rinci label={t.hasil.hijri} className="flex-[1_1_11rem]">
+              {p.hijri.day} {p.hijri.month_name} {p.hijri.year} {t.tahunHijri}
             </Rinci>
-            <Rinci label="China" className="flex-[1_1_9rem]">
+            <Rinci label={t.hasil.china} className="flex-[1_1_9rem]">
               {p.china
-                ? `Bulan ${p.china.month}${p.china.leap ? " kabisat" : ""}, hari ${p.china.day}${
+                ? `${t.bulanan.rincianChina(p.china.month, p.china.leap, p.china.day)}${
                     p.china.zhongqi ? ` · ${p.china.zhongqi}` : ""
                   }`
                 : "—"}
@@ -54,10 +58,10 @@ export default function Kisi({
               <span className="font-mono text-[17px]">{p.rd + 1721425}</span>
             </Rinci>
             <Link
-              href={`/konversi?from=gregorian&date=${year}-${month}-${p.day}`}
+              href={tautan(lang, "konversi", `from=gregorian&date=${year}-${month}-${p.day}`)}
               className="tombol inline-flex h-11 items-center gap-2 bg-btn-bg px-4.5 font-bold text-btn-ink"
             >
-              Buka di Konversi{" "}
+              {t.bulanan.bukaDiKonversi}{" "}
               <span className="panah" aria-hidden="true">
                 →
               </span>
@@ -92,6 +96,7 @@ export default function Kisi({
                       key={j}
                       h={h}
                       hariIni={h.day === hariIni}
+                      teksHariIni={t.bulanan.hariIni}
                       terpilih={h.day === pilih}
                       label={`${NAMA_HARI[h.weekday]}, ${h.day} ${monthName} ${year}`}
                       onPilih={() => setPilih(h.day)}
@@ -137,12 +142,14 @@ function baris(days: HariBulan[], kosong: number): (HariBulan | null)[][] {
 function Sel({
   h,
   hariIni,
+  teksHariIni,
   terpilih,
   label,
   onPilih,
 }: {
   h: HariBulan;
   hariIni: boolean;
+  teksHariIni: string;
   terpilih: boolean;
   label: string;
   onPilih: () => void;
@@ -172,7 +179,7 @@ function Sel({
               ● {h.china.zhongqi}
             </span>
           ) : hariIni ? (
-            <span className="text-xs text-accent">Hari ini</span>
+            <span className="text-xs text-accent">{teksHariIni}</span>
           ) : null}
         </span>
         <span className={`mt-auto text-[13px] ${awalHijri ? "font-bold text-ink" : "text-muted"}`}>

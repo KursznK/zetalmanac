@@ -1,10 +1,19 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { hariIniDiJakarta, hariPenting, konversi, rdKeIso, type HasilKonversi } from "@/lib/api";
-import DateField from "./date-field";
-import { FormatHint, FromField } from "./form-fields";
+import { bahasa, metaHalaman } from "@/lib/halaman";
+import { type Lang, tautan } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
+import DateField from "../date-field";
+import { FormatHint, FromField } from "../form-fields";
 
-export default async function Home() {
+export function generateMetadata(props: PageProps<"/[lang]">) {
+  return metaHalaman(props.params, "");
+}
+
+export default async function Home(props: PageProps<"/[lang]">) {
+  const lang = await bahasa(props.params);
+  const t = kamus(lang);
   await connection(); // "hari ini" berubah setiap hari, jadi halaman dirender saat diminta
   const tanggal = hariIniDiJakarta();
   const [hasil, acara] = await Promise.all([
@@ -16,38 +25,38 @@ export default async function Home() {
       correlation: "584283",
       leap: false,
       afterSunset: false,
-    }),
-    hariPenting(tanggal),
+    }, lang),
+    hariPenting(tanggal, lang),
   ]);
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-14 px-6 py-16">
       <section className="flex flex-col gap-5">
-        <p className="font-caps text-sm tracking-[0.14em] text-accent">Konverter Kalender</p>
+        <p className="font-caps text-sm tracking-[0.14em] text-accent">{t.beranda.label}</p>
         <h1 className="font-display text-[2.5rem] leading-tight text-balance sm:text-6xl">
-          Konversi 5 Kalender Sekaligus
+          {t.beranda.judul}
         </h1>
-        <p className="max-w-[34em] text-lg text-muted">
-          Ubah tanggal antara Kalender Gregorian, Kalender Julian, Kalender Hijriah (hisab urfi),
-          Kalender China, dan Kalender Maya. Setiap hasil dapat ditunjukkan langkah-langkah
-          perhitungannya, lengkap dengan varian dan sumbernya.
-        </p>
-        <form method="get" action="/konversi" className="border-[3px] border-double border-rule bg-surface p-1.5">
+        <p className="max-w-[34em] text-lg text-muted">{t.beranda.pengantar}</p>
+        <form
+          method="get"
+          action={tautan(lang, "konversi")}
+          className="border-[3px] border-double border-rule bg-surface p-1.5"
+        >
           <div className="flex flex-wrap items-end gap-4 p-5">
-            <DateField defaultValue={tanggal} className="flex-[2_1_12rem]" />
-            <FromField defaultValue="gregorian" className="flex-[1_1_10rem]" />
+            <DateField lang={lang} defaultValue={tanggal} className="flex-[2_1_12rem]" />
+            <FromField lang={lang} defaultValue="gregorian" className="flex-[1_1_10rem]" />
             <button
               type="submit"
               className="tombol inline-flex h-12 cursor-pointer items-center gap-2 bg-btn-bg px-6 font-bold text-btn-ink"
             >
-              Konversi{" "}
+              {t.form.konversi}{" "}
               <span className="panah" aria-hidden="true">
                 →
               </span>
             </button>
           </div>
           <p className="border-t border-rule px-5 pt-3 pb-2.5 text-sm text-muted">
-            <FormatHint />
+            <FormatHint lang={lang} />
           </p>
         </form>
       </section>
@@ -59,7 +68,7 @@ export default async function Home() {
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule px-6 py-4">
             <h2 id="hari-ini" className="font-display text-3xl">
-              Hari ini
+              {t.beranda.hariIni}
             </h2>
             {hasil.ok ? (
               <p className="font-mono text-sm text-muted">
@@ -68,7 +77,7 @@ export default async function Home() {
             ) : null}
           </div>
           {hasil.ok ? (
-            <HariIni data={hasil.data} />
+            <HariIni data={hasil.data} lang={lang} />
           ) : (
             <p role="alert" className="p-6">
               {hasil.pesan}
@@ -78,23 +87,23 @@ export default async function Home() {
 
         <section aria-labelledby="berikutnya" className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4">
           <h2 id="berikutnya" className="font-display text-3xl">
-            Berikutnya
+            {t.beranda.berikutnya}
           </h2>
           {acara.ok ? (
             <ul className="flex flex-col gap-3">
               {acara.data.map((a) => (
                 <li key={a.nama}>
                   <Link
-                    href={`/konversi?from=gregorian&date=${rdKeIso(a.rd)}`}
+                    href={tautan(lang, "konversi", `from=gregorian&date=${rdKeIso(a.rd)}`)}
                     className="kartu-angkat flex items-center gap-4 border border-rule bg-surface px-5 py-3.5"
                   >
                     <span className="flex min-w-17 flex-col gap-1">
                       <span className="font-display text-4xl leading-none text-accent tabular-nums">
-                        {a.hari_lagi === 0 ? "Hari ini" : a.hari_lagi}
+                        {a.hari_lagi === 0 ? t.beranda.hariIni : a.hari_lagi}
                       </span>
                       {a.hari_lagi === 0 ? null : (
                         <span className="font-caps text-[13px] leading-none tracking-[0.08em] text-muted">
-                          hari lagi
+                          {t.beranda.hariLagi}
                         </span>
                       )}
                     </span>
@@ -116,54 +125,52 @@ export default async function Home() {
       </div>
 
       <p className="text-sm text-muted">
-        <b>Perhatian:</b>
+        <b>{t.beranda.perhatian}</b>
         <br />
-        Tanggal di Kalender Hijri Hisab Urfi bisa berbeda dengan penetapan resmi berdasarkan rukyat
-        atau hisab lain.
+        {t.beranda.perhatianIsi}
       </p>
 
       <section className="border-y border-rule py-5 text-muted">
-        <strong className="text-ink">Kapan sebuah hari dimulai?</strong> Gregorian, Julian, dan Maya
-        berganti pada tengah malam waktu lokal. Hari di Kalender China berganti pada tengah malam
-        waktu Beijing (UTC+8). Hari pada Kalender Hijriah dimulai saat matahari terbenam.
+        <strong className="text-ink">{t.beranda.mulaiHari}</strong> {t.beranda.mulaiHariIsi}
       </section>
 
       <section aria-labelledby="cara" className="flex flex-col gap-6">
         <h2 id="cara" className="font-display text-3xl text-balance sm:text-4xl">
-          Bagaimana cara kami menghitungnya?
+          {t.beranda.caraJudul}
         </h2>
         <div className="flex flex-wrap gap-8">
-          {[
-            ["§1", "Satu titik pusat", "Semua kalender diubah terlebih dulu ke hitungan hari tetap (Rata Die), lalu diubah ke kalender tujuan."],
-            ["§2", "Diuji berlapis", "Berdasar dari literatur, berkas acuan ICU dan Hong Kong Observatory, dilakukan uji sifat, dan terdapat tinjauan manusia."],
-            ["§3", "Varian ditampilkan", "Terdapat skema urfi I–IV, epoch sipil atau astronomis, dan tiga korelasi Maya. Kalau ada lebih dari satu jawaban yang sah, kamu dapat melihat semuanya."],
-          ].map(([nomor, judul, isi]) => (
-            <div key={nomor} className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2 border-t-2 border-ink pt-4">
-              <p className="font-mono text-accent">{nomor}</p>
+          {t.beranda.cara.map(([judul, isi], i) => (
+            <div key={judul} className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2 border-t-2 border-ink pt-4">
+              <p className="font-mono text-accent">§{i + 1}</p>
               <h3 className="text-2xl font-semibold">{judul}</h3>
               <p className="text-muted">{isi}</p>
             </div>
           ))}
         </div>
-        <Link href="/validasi" className="tautan self-start">
-          Lihat status validasi →
+        <Link href={tautan(lang, "validasi")} className="tautan self-start">
+          {t.beranda.lihatValidasi}
         </Link>
       </section>
     </main>
   );
 }
 
-function HariIni({ data }: { data: HasilKonversi }) {
+function HariIni({ data, lang }: { data: HasilKonversi; lang: Lang }) {
+  const t = kamus(lang);
   const baris: [string, string, string?][] = [
-    ["Gregorian", `${data.hari}, ${data.gregorian.label}`],
-    ["Julian", data.julian.label],
-    ["Hijriah · Urfi", data.hijri.label, "Skema II. Epoch Sipil. Setelah magrib masuk ke tanggal berikutnya."],
+    [t.hasil.gregorian, `${data.hari}, ${data.gregorian.label}`],
+    [t.hasil.julian, data.julian.label],
+    [t.hasil.hijri, data.hijri.label, t.beranda.catatanHijri],
     [
-      "China",
+      t.hasil.china,
       data.china ? `${data.china.label} · ${data.china.year_ganzhi} (${data.china.year_label})` : "—",
-      data.china ? `Hari ${data.china.day_ganzhi} · Zona Waktu Beijing (UTC+8)` : "Hanya tersedia untuk 1901–2100.",
+      data.china ? t.beranda.catatanChina(data.china.day_ganzhi) : t.hasil.hanyaChina,
     ],
-    ["Maya", data.maya.long_count, `${data.maya.tzolkin} · ${data.maya.haab} · Korelasi GMT ${data.maya.correlation}`],
+    [
+      t.hasil.maya,
+      data.maya.long_count,
+      t.beranda.catatanMaya(data.maya.tzolkin, data.maya.haab, data.maya.correlation),
+    ],
   ];
   return (
     <dl>
