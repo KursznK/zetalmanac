@@ -49,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex-1">{children}</div>
         <footer className="mx-auto w-full max-w-5xl px-6">
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-rule pt-7 pb-8 text-sm text-muted">
-            <p>Zetalmanac · Proyek Non-komersial · Kode sumber berlisensi MIT</p>
+            <p>Zetalmanac | Berlisensi MIT</p>
             <p className="flex flex-wrap gap-5">
               <a className="tautan" href="https://github.com/KursznK/zetalmanac">
                 GitHub
