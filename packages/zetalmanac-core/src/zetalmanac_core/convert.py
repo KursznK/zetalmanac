@@ -5,7 +5,8 @@ Dipakai oleh API (apps/api) supaya lapisan web tetap tipis dan semua logika teru
 
 import re
 
-from zetalmanac_core import china, gregorian, hijri_urfi, jd, julian, maya
+from zetalmanac_core import china, gregorian, hijri_urfi, jd, julian, maya, teks
+from zetalmanac_core.galat import GalatInput
 from zetalmanac_core.steps import gregorian_steps, hijri_steps, maya_steps
 
 CALENDARS = ("gregorian", "julian", "hijri", "china", "maya")
@@ -15,21 +16,8 @@ MAX_RD = gregorian.to_rd(9999, 12, 31)
 CHINA_MIN_RD = gregorian.to_rd(1901, 1, 1)
 CHINA_MAX_RD = gregorian.to_rd(2100, 12, 31)
 
-HARI = ("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
-BULAN = (
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-)
+HARI = teks.HARI["id"]
+BULAN = teks.BULAN["id"]
 CN_BULAN = (
     "正月",
     "二月",
@@ -85,15 +73,8 @@ _LONG_COUNT = re.compile(r"^(-?\d{1,3})\.(\d{1,2})\.(\d{1,2})\.(\d{1,2})\.(\d{1,
 def _ymd(text: str) -> tuple[int, int, int]:
     match = _YMD.match(text.strip())
     if not match:
-        raise ValueError(
-            f"Format tanggal harus TAHUN-BULAN-TANGGAL, misalnya 2026-11-05; didapat {text!r}"
-        )
+        raise GalatInput("format_tanggal", teks=text)
     return tuple(int(x) for x in match.groups())
-
-
-def _tahun(year: int) -> str:
-    """Tahun astronomis -> label: 2026 -> '2026', 0 -> '1 SM', -43 -> '44 SM'."""
-    return str(year) if year > 0 else f"{1 - year} SM"
 
 
 def to_rd(
@@ -118,27 +99,28 @@ def to_rd(
     elif calendar == "maya":
         match = _LONG_COUNT.match(text.strip())
         if not match:
-            raise ValueError(
-                f"Format Hitungan Panjang harus b.k.t.w.k, misalnya 13.0.14.1.7; didapat {text!r}"
-            )
+            raise GalatInput("format_maya", teks=text)
         rd = maya.rd_from_long_count(
             *(int(x) for x in match.groups()), correlation=correlation
         )
     else:
-        raise ValueError(
-            f"Kalender harus salah satu dari {CALENDARS}, didapat {calendar!r}"
-        )
+        raise GalatInput("kalender", pilihan=CALENDARS, nilai=calendar)
     if not MIN_RD <= rd <= MAX_RD:
-        raise ValueError(
-            "Tanggal di luar rentang yang didukung (tahun 10000 SM sampai 9999 M)"
-        )
+        raise GalatInput("rentang")
     return rd
 
 
 def describe(
-    rd: int, *, scheme="II", epoch="civil", correlation=maya.GMT, after_sunset=False
+    rd: int,
+    *,
+    scheme="II",
+    epoch="civil",
+    correlation=maya.GMT,
+    after_sunset=False,
+    lang: teks.Lang = "id",
 ) -> dict:
-    """RD -> tanggal di semua kalender, siap dikirim sebagai JSON."""
+    """RD -> tanggal di semua kalender, siap dikirim sebagai JSON. lang: 'id' atau 'en'."""
+    lang = teks.cek(lang)
     gy, gm, gd = gregorian.from_rd(rd)
     jy, jm, jdd = julian.from_rd(rd)
     hy, hm, hd = hijri_urfi.from_rd(rd, scheme, epoch, after_sunset)
@@ -149,18 +131,18 @@ def describe(
     hasil = {
         "rd": rd,
         "jdn": jd.jdn_from_rd(rd),
-        "hari": HARI[rd % 7],
+        "hari": teks.HARI[lang][rd % 7],
         "gregorian": {
             "year": gy,
             "month": gm,
             "day": gd,
-            "label": f"{gd} {BULAN[gm - 1]} {_tahun(gy)}",
+            "label": teks.tanggal(gd, gm, gy, lang),
         },
         "julian": {
             "year": jy,
             "month": jm,
             "day": jdd,
-            "label": f"{jdd} {BULAN[jm - 1]} {_tahun(jy)}",
+            "label": teks.tanggal(jdd, jm, jy, lang),
         },
         "hijri": {
             "year": hy,
@@ -169,7 +151,7 @@ def describe(
             "scheme": scheme,
             "epoch": epoch,
             "after_sunset": after_sunset,
-            "label": f"{hd} {hijri_urfi.MONTHS[hm - 1]} {hy} H",
+            "label": f"{hd} {teks.BULAN_HIJRI[lang][hm - 1]} {hy} {teks.TAHUN_HIJRI[lang]}",
         },
         "maya": {
             "long_count": ".".join(str(x) for x in lc),
@@ -187,7 +169,7 @@ def describe(
             "leap": leap,
             "day": cd,
             "year_ganzhi": china.year_ganzhi(cy),
-            "year_label": china.year_label(cy),
+            "year_label": china.year_label(cy, lang),
             "day_ganzhi": china.day_ganzhi(rd),
             "label": f"{'闰' if leap else ''}{CN_BULAN[cm - 1]}{CN_HARI[cd]}",
         }
@@ -206,6 +188,7 @@ def convert(
     leap=False,
     after_sunset=False,
     steps=False,
+    lang: teks.Lang = "id",
 ) -> dict:
     """Teks tanggal dalam `calendar` -> tanggal di semua kalender.
 
@@ -223,15 +206,18 @@ def convert(
         epoch=epoch,
         correlation=correlation,
         after_sunset=after_sunset,
+        lang=lang,
     )
     if steps:
         langkah = {
-            "hijri": hijri_steps(rd, scheme, epoch, after_sunset),
-            "maya": maya_steps(rd, correlation),
+            "hijri": hijri_steps(rd, scheme, epoch, after_sunset, lang),
+            "maya": maya_steps(rd, correlation, lang),
         }
         if calendar == "gregorian":
             g = hasil["gregorian"]
-            langkah["gregorian"] = gregorian_steps(g["year"], g["month"], g["day"])
+            langkah["gregorian"] = gregorian_steps(
+                g["year"], g["month"], g["day"], lang
+            )
         hasil["steps"] = langkah
     return hasil
 
@@ -252,11 +238,14 @@ ZHONGQI = {
 }
 
 
-def month_table(year: int, month: int, *, scheme="II", epoch="civil") -> dict:
+def month_table(
+    year: int, month: int, *, scheme="II", epoch="civil", lang: teks.Lang = "id"
+) -> dict:
     """Satu bulan Gregorian, hari demi hari, dengan tanggal Hijriah urfi dan China."""
+    lang = teks.cek(lang)
     first = gregorian.to_rd(year, month, 1)
     if not MIN_RD <= first <= MAX_RD:
-        raise ValueError("Tahun di luar rentang yang didukung (10000 SM sampai 9999 M)")
+        raise GalatInput("rentang_tahun")
     cal = china.default_calendar()
     days = []
     for day in range(1, gregorian.days_in_month(year, month) + 1):
@@ -270,7 +259,7 @@ def month_table(year: int, month: int, *, scheme="II", epoch="civil") -> dict:
                 "year": hy,
                 "month": hm,
                 "day": hd,
-                "month_name": hijri_urfi.MONTHS[hm - 1],
+                "month_name": teks.BULAN_HIJRI[lang][hm - 1],
             },
             "china": None,
         }
@@ -291,35 +280,47 @@ def month_table(year: int, month: int, *, scheme="II", epoch="civil") -> dict:
     return {
         "year": year,
         "month": month,
-        "month_name": BULAN[month - 1],
+        "month_name": teks.BULAN[lang][month - 1],
         "scheme": scheme,
         "epoch": epoch,
         "days": days,
     }
 
 
-def _label_masehi(rd: int) -> str:
+def _label_masehi(rd: int, lang: teks.Lang = "id") -> str:
     y, m, d = gregorian.from_rd(rd)
-    return f"{HARI[rd % 7]}, {d} {BULAN[m - 1]} {_tahun(y)}"
+    return f"{teks.HARI[lang][rd % 7]}, {teks.tanggal(d, m, y, lang)}"
 
 
-def upcoming(rd: int, *, scheme="II", epoch="civil") -> list[dict]:
+# Nama acara di upcoming(): (bulan Hijriah, nama) dan label Imlek, per bahasa.
+ACARA_HIJRI = (1, 9, 10)
+URFI = {"id": "urfi", "en": "tabular"}
+IMLEK = {"id": "Imlek", "en": "Chinese New Year"}
+
+
+def upcoming(
+    rd: int, *, scheme="II", epoch="civil", lang: teks.Lang = "id"
+) -> list[dict]:
     """Hari-hari penting berikutnya (termasuk hari ini), diurutkan dari yang terdekat."""
+    lang = teks.cek(lang)
     if not MIN_RD <= rd <= MAX_RD:
-        raise ValueError(
-            "Tanggal di luar rentang yang didukung (tahun 10000 SM sampai 9999 M)"
-        )
+        raise GalatInput("rentang")
     acara = []
 
     hy, _, _ = hijri_urfi.from_rd(rd, scheme, epoch)
-    for bulan_h, nama in ((1, "1 Muharam"), (9, "1 Ramadan"), (10, "1 Syawal")):
+    for bulan_h in ACARA_HIJRI:
+        nama = f"1 {teks.BULAN_HIJRI[lang][bulan_h - 1]}"
         target = hijri_urfi.to_rd(hy, bulan_h, 1, scheme, epoch)
         tahun_h = hy
         if target < rd:
             tahun_h = hy + 1
             target = hijri_urfi.to_rd(tahun_h, bulan_h, 1, scheme, epoch)
         acara.append(
-            {"nama": f"{nama} {tahun_h} H (urfi)", "kalender": "hijri", "rd": target}
+            {
+                "nama": f"{nama} {tahun_h} {teks.TAHUN_HIJRI[lang]} ({URFI[lang]})",
+                "kalender": "hijri",
+                "rd": target,
+            }
         )
 
     if CHINA_MIN_RD <= rd <= CHINA_MAX_RD:
@@ -331,12 +332,15 @@ def upcoming(rd: int, *, scheme="II", epoch="civil") -> list[dict]:
                 tahun_c = cy + 1
                 target = china.to_rd(tahun_c, 1, False, 1)
             if target <= CHINA_MAX_RD:
-                label = f"Imlek {tahun_c} · {china.year_ganzhi(tahun_c)} ({china.year_label(tahun_c)})"
+                label = (
+                    f"{IMLEK[lang]} {tahun_c} · {china.year_ganzhi(tahun_c)}"
+                    f" ({china.year_label(tahun_c, lang)})"
+                )
                 acara.append({"nama": label, "kalender": "china", "rd": target})
         except ValueError:
             pass  # Imlek berikutnya di luar rentang data
 
     for item in acara:
         item["hari_lagi"] = item["rd"] - rd
-        item["label"] = _label_masehi(item["rd"])
+        item["label"] = _label_masehi(item["rd"], lang)
     return sorted(acara, key=lambda item: item["rd"])

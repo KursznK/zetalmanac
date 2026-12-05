@@ -6,6 +6,7 @@ Algoritma mengikuti Reingold & Dershowitz (CALENDRICA 4.0) dan
 Reingold, Dershowitz & Clamen (1993). Implementasi ditulis ulang sendiri.
 """
 
+from zetalmanac_core.galat import GalatInput
 from zetalmanac_core.jd import JDN_OFFSET
 
 GMT = 584283
@@ -59,9 +60,7 @@ HAAB_MONTHS = (
 def epoch_rd(correlation: int = GMT) -> int:
     """RD dari hari 0.0.0.0.0 untuk konstanta korelasi tertentu."""
     if correlation not in CORRELATIONS:
-        raise ValueError(
-            f"Korelasi harus salah satu dari {CORRELATIONS}, didapat {correlation}"
-        )
+        raise GalatInput("maya_korelasi", pilihan=CORRELATIONS, nilai=correlation)
     return correlation - JDN_OFFSET
 
 
@@ -77,9 +76,7 @@ def rd_from_long_count(
     if not (
         0 <= katun <= 19 and 0 <= tun <= 19 and 0 <= winal <= 17 and 0 <= kin <= 19
     ):
-        raise ValueError(
-            f"Hitungan Panjang tidak valid: {baktun}.{katun}.{tun}.{winal}.{kin}"
-        )
+        raise GalatInput("maya_tidak_valid", lc=f"{baktun}.{katun}.{tun}.{winal}.{kin}")
     days = baktun * 144000 + katun * 7200 + tun * 360 + winal * 20 + kin
     return epoch_rd(correlation) + days
 

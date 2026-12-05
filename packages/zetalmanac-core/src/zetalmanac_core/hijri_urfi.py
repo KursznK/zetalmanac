@@ -12,22 +12,10 @@ Catatan: fungsi di sini bekerja pada hari sipil (tengah malam ke tengah malam).
 Hari Hijriah dimulai saat magrib, jadi untuk waktu setelah magrib pakai after_sunset=True.
 """
 
-from zetalmanac_core import julian
+from zetalmanac_core import julian, teks
+from zetalmanac_core.galat import GalatInput
 
-MONTHS = (
-    "Muharam",
-    "Safar",
-    "Rabiulawal",
-    "Rabiulakhir",
-    "Jumadilawal",
-    "Jumadilakhir",
-    "Rajab",
-    "Syakban",
-    "Ramadan",
-    "Syawal",
-    "Zulkaidah",
-    "Zulhijah",
-)
+MONTHS = teks.BULAN_HIJRI["id"]
 
 LEAP_YEARS = {
     "I": (2, 5, 7, 10, 13, 15, 18, 21, 24, 26, 29),
@@ -46,16 +34,12 @@ CYCLE_DAYS = 10631  # 30 x 354 + 11
 
 def _check_scheme(scheme: str) -> None:
     if scheme not in LEAP_YEARS:
-        raise ValueError(
-            f"Skema harus salah satu dari {tuple(LEAP_YEARS)}, didapat {scheme!r}"
-        )
+        raise GalatInput("hijri_skema", pilihan=tuple(LEAP_YEARS), nilai=scheme)
 
 
 def _check_epoch(epoch: str) -> None:
     if epoch not in EPOCHS:
-        raise ValueError(
-            f"Epoch harus salah satu dari {tuple(EPOCHS)}, didapat {epoch!r}"
-        )
+        raise GalatInput("hijri_epoch", pilihan=tuple(EPOCHS), nilai=epoch)
 
 
 def is_leap_year(year: int, scheme: str = "II") -> bool:
@@ -67,7 +51,7 @@ def is_leap_year(year: int, scheme: str = "II") -> bool:
 def days_in_month(year: int, month: int, scheme: str = "II") -> int:
     """Jumlah hari dalam bulan tertentu."""
     if not 1 <= month <= 12:
-        raise ValueError(f"Bulan harus 1–12, didapat {month}")
+        raise GalatInput("bulan", bulan=month)
     if month == 12 and is_leap_year(year, scheme):
         return 30
     return 30 if month % 2 == 1 else 29
@@ -77,8 +61,12 @@ def validate(year: int, month: int, day: int, scheme: str = "II") -> None:
     """Tolak tanggal yang tidak ada, misalnya 30 Safar."""
     dim = days_in_month(year, month, scheme)
     if not 1 <= day <= dim:
-        raise ValueError(
-            f"Tanggal Hijriah {year}-{month:02d}-{day:02d} tidak ada (bulan ini {dim} hari)"
+        raise GalatInput(
+            "tanggal_tidak_ada",
+            tanggal=f"{year}-{month:02d}-{day:02d}",
+            jumlah=dim,
+            jenis_id=" Hijriah",
+            jenis_en="Hijri date",
         )
 
 
