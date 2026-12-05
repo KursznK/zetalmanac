@@ -2,6 +2,8 @@
 
 import Script from "next/script";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import type { Lang } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 import { MAKS_KARAKTER, kirimPertanyaan, type HasilTanya, type Sumber } from "@/lib/tanya";
 import TeksJawaban from "./teks-jawaban";
 
@@ -29,18 +31,12 @@ declare global {
   }
 }
 
-const CONTOH = [
-  "Kapan tahun kabisat dalam hisab urfi?",
-  "1 Ramadan 1448 H jatuh pada tanggal berapa Masehi?",
-  "Bagaimana bulan kabisat ditentukan dalam kalender China?",
-  "What is the Maya Calendar Round?",
-];
-
-function DaftarSumber({ sumber }: { sumber: Sumber[] }) {
+function DaftarSumber({ sumber, lang }: { sumber: Sumber[]; lang: Lang }) {
+  const t = kamus(lang).tanya;
   if (sumber.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 border-t border-rule pt-4">
-      <h3 className="font-caps text-sm tracking-[0.14em] text-muted">Sumber</h3>
+      <h3 className="font-caps text-sm tracking-[0.14em] text-muted">{t.sumber}</h3>
       <ol className="flex flex-col gap-3 text-sm">
         {sumber.map((s) => (
           <li key={s.nomor} id={`sumber-${s.nomor}`} className="flex flex-col gap-0.5">
@@ -49,7 +45,7 @@ function DaftarSumber({ sumber }: { sumber: Sumber[] }) {
               <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
                 {s.judul}
               </a>
-              <span className="text-muted"> › {s.bagian.split(" › ").slice(1).join(" › ") || "pembuka"}</span>
+              <span className="text-muted"> › {s.bagian.split(" › ").slice(1).join(" › ") || t.pembuka}</span>
             </span>
             {s.cuplikan && <span className="text-muted">{s.cuplikan}…</span>}
             <span className="text-xs text-muted">{s.atribusi}</span>
@@ -60,7 +56,8 @@ function DaftarSumber({ sumber }: { sumber: Sumber[] }) {
   );
 }
 
-function Hasil({ hasil }: { hasil: HasilTanya }) {
+function Hasil({ hasil, lang }: { hasil: HasilTanya; lang: Lang }) {
+  const t = kamus(lang).tanya;
   switch (hasil.status) {
     case "dijawab":
     case "tidak_ditemukan": {
@@ -70,15 +67,10 @@ function Hasil({ hasil }: { hasil: HasilTanya }) {
         <div className="flex flex-col gap-4">
           <TeksJawaban teks={hasil.jawaban} nomorSah={nomorSah} />
           {pakaiTool && (
-            <p className="text-sm text-muted">
-              Tanggal dihitung oleh mesin konversi Zetalmanac, bukan oleh model AI.
-            </p>
+            <p className="text-sm text-muted">{t.olehMesin}</p>
           )}
-          <DaftarSumber sumber={hasil.sumber} />
-          <p className="text-xs text-muted">
-            Dijawab oleh model AI ({hasil.model}) dari sumber di atas dalam {hasil.detik.toFixed(1)} detik. Periksa
-            sumbernya untuk hal penting.
-          </p>
+          <DaftarSumber sumber={hasil.sumber} lang={lang} />
+          <p className="text-xs text-muted">{t.olehModel(hasil.model, hasil.detik.toFixed(1))}</p>
         </div>
       );
     }
@@ -86,7 +78,7 @@ function Hasil({ hasil }: { hasil: HasilTanya }) {
       return (
         <div className="flex flex-col gap-4">
           <p>{hasil.pesan}</p>
-          <DaftarSumber sumber={hasil.sumber} />
+          <DaftarSumber sumber={hasil.sumber} lang={lang} />
         </div>
       );
     default:
@@ -94,7 +86,8 @@ function Hasil({ hasil }: { hasil: HasilTanya }) {
   }
 }
 
-export default function TanyaForm({ siteKey }: { siteKey: string }) {
+export default function TanyaForm({ siteKey, lang }: { siteKey: string; lang: Lang }) {
+  const t = kamus(lang).tanya;
   const [pertanyaan, setPertanyaan] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
@@ -112,9 +105,9 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
       "expired-callback": () => setToken(null),
       "error-callback": () => setToken(null),
       theme: "auto",
-      language: "id",
+      language: lang,
     });
-  }, [siteKey]);
+  }, [siteKey, lang]);
 
   // Pasang widget kalau skrip sudah ada (mis. Strict Mode memasang efek dua kali di mode dev),
   // dan lepas widget saat meninggalkan halaman.
@@ -132,7 +125,7 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
       if (!token || memuat) return;
       setMemuat(true);
       setGalat(null);
-      const resp = await kirimPertanyaan(pertanyaan, token);
+      const resp = await kirimPertanyaan(pertanyaan, token, lang);
       // Token sudah terpakai: minta token baru untuk pertanyaan berikutnya.
       setToken(null);
       if (widgetId.current) window.turnstile?.reset(widgetId.current);
@@ -143,7 +136,7 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
       }
       setMemuat(false);
     },
-    [pertanyaan, token, memuat],
+    [pertanyaan, token, memuat, lang],
   );
 
   const sisa = MAKS_KARAKTER - pertanyaan.length;
@@ -158,19 +151,19 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
       <form onSubmit={kirim} className="border-[3px] border-double border-rule bg-surface p-1.5">
         <div className="flex flex-col gap-4 p-5">
           <label className="flex flex-col gap-1.5 text-sm text-muted">
-            Pertanyaanmu tentang kalender
+            {t.labelPertanyaan}
             <textarea
               value={pertanyaan}
               onChange={(e) => setPertanyaan(e.target.value)}
               maxLength={MAKS_KARAKTER}
               rows={3}
               required
-              placeholder={CONTOH[0]}
+              placeholder={t.contoh[0]}
               className="border border-rule bg-bg p-3 text-base text-ink"
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            {CONTOH.map((c) => (
+            {t.contoh.map((c) => (
               <button
                 key={c}
                 type="button"
@@ -185,14 +178,14 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
             <div ref={wadah} />
             <div className="flex items-center gap-4">
               <span className="text-sm text-muted" aria-live="polite">
-                {sisa} karakter tersisa
+                {t.sisa(sisa)}
               </span>
               <button
                 type="submit"
                 disabled={!token || memuat || !pertanyaan.trim()}
                 className="min-h-11 bg-btn-bg px-5 text-btn-ink disabled:opacity-50"
               >
-                {memuat ? "Mencari jawaban…" : "Tanya"}
+                {memuat ? t.mencari : t.kirim}
               </button>
             </div>
           </div>
@@ -203,7 +196,7 @@ export default function TanyaForm({ siteKey }: { siteKey: string }) {
         {galat && <p className="border border-rule bg-surface p-4">{galat}</p>}
         {hasil && (
           <div className="border border-rule bg-surface p-6">
-            <Hasil hasil={hasil} />
+            <Hasil hasil={hasil} lang={lang} />
           </div>
         )}
       </section>

@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { bulan } from "@/lib/api";
+import { bahasa, metaHalaman } from "@/lib/halaman";
+import { tautan } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 import Kisi from "./kisi";
 
-export const metadata: Metadata = { title: "Kalender · Zetalmanac" };
+export function generateMetadata(props: PageProps<"/[lang]/kalender">) {
+  return metaHalaman(props.params, "kalender");
+}
 
 const TOMBOL_NAV =
   "inline-flex h-11 items-center border border-rule bg-surface px-4 transition-colors hover:border-muted hover:bg-chip";
@@ -32,7 +36,9 @@ function rentang(nama: string[]): string {
   return unik.length > 1 ? `${unik[0]} – ${unik[unik.length - 1]}` : unik[0];
 }
 
-export default async function KalenderPage(props: PageProps<"/kalender">) {
+export default async function KalenderPage(props: PageProps<"/[lang]/kalender">) {
+  const lang = await bahasa(props.params);
+  const t = kamus(lang);
   const sp = await props.searchParams;
   const hariIni = hariIniDiJakarta();
   const year = Number.parseInt(satu(sp.year) ?? "", 10);
@@ -40,7 +46,7 @@ export default async function KalenderPage(props: PageProps<"/kalender">) {
   const pilihan = Number.isInteger(year) && Number.isInteger(month)
     ? { year, month }
     : { year: hariIni.year, month: hariIni.month };
-  const hasil = await bulan(pilihan.year, pilihan.month);
+  const hasil = await bulan(pilihan.year, pilihan.month, lang);
   const sebelum = bulanTetangga(pilihan.year, pilihan.month, -1);
   const sesudah = bulanTetangga(pilihan.year, pilihan.month, 1);
 
@@ -48,25 +54,31 @@ export default async function KalenderPage(props: PageProps<"/kalender">) {
     <main className="mx-auto flex max-w-5xl flex-col gap-7 px-6 py-14">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-col gap-1.5">
-          <p className="font-caps text-sm tracking-[0.14em] text-accent">Kalender Bulanan</p>
+          <p className="font-caps text-sm tracking-[0.14em] text-accent">{t.bulanan.label}</p>
           <h1 className="font-display text-[2.5rem] leading-tight sm:text-5xl">
-            {hasil.ok ? `${hasil.data.month_name} ${pilihan.year}` : "Kalender"}
+            {hasil.ok ? `${hasil.data.month_name} ${pilihan.year}` : t.bulanan.judulCadangan}
           </h1>
           {hasil.ok ? (
             <p className="text-muted">
-              {rentang(hasil.data.days.map((h) => `${h.hijri.month_name} ${h.hijri.year} H`))}
+              {rentang(hasil.data.days.map((h) => `${h.hijri.month_name} ${h.hijri.year} ${t.tahunHijri}`))}
             </p>
           ) : null}
         </div>
-        <nav aria-label="Pindah bulan" className="flex flex-wrap gap-2">
-          <Link href={`/kalender?year=${sebelum.year}&month=${sebelum.month}`} className={TOMBOL_NAV}>
-            ← Sebelumnya
+        <nav aria-label={t.bulanan.pindahBulan} className="flex flex-wrap gap-2">
+          <Link
+            href={tautan(lang, "kalender", `year=${sebelum.year}&month=${sebelum.month}`)}
+            className={TOMBOL_NAV}
+          >
+            {t.bulanan.sebelumnya}
           </Link>
-          <Link href="/kalender" className={TOMBOL_NAV}>
-            Bulan ini
+          <Link href={tautan(lang, "kalender")} className={TOMBOL_NAV}>
+            {t.bulanan.bulanIni}
           </Link>
-          <Link href={`/kalender?year=${sesudah.year}&month=${sesudah.month}`} className={TOMBOL_NAV}>
-            Berikutnya →
+          <Link
+            href={tautan(lang, "kalender", `year=${sesudah.year}&month=${sesudah.month}`)}
+            className={TOMBOL_NAV}
+          >
+            {t.bulanan.berikutnya}
           </Link>
         </nav>
       </div>
@@ -75,6 +87,7 @@ export default async function KalenderPage(props: PageProps<"/kalender">) {
         // key: pindah bulan memulai ulang pilihan tanggal (kembali ke hari ini atau tanggal 1)
         <Kisi
           key={`${pilihan.year}-${pilihan.month}`}
+          lang={lang}
           days={hasil.data.days}
           year={pilihan.year}
           month={pilihan.month}
@@ -90,10 +103,7 @@ export default async function KalenderPage(props: PageProps<"/kalender">) {
       )}
 
       <p className="text-sm text-muted">
-        Klik sebuah tanggal untuk melihat rinciannya. Baris kedua tiap sel adalah tanggal Hijriah urfi
-        (skema II, epoch sipil), berlaku untuk siang hari, dan setelah magrib sudah masuk ke tanggal
-        berikutnya. Baris ketiga adalah tanggal China (nama bulan muncul di awal bulan). Tanda ●
-        menandai <em>zhongqi</em>.
+        {t.bulanan.keterangan} <em>{t.bulanan.zhongqi}</em>.
       </p>
     </main>
   );

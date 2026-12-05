@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { KALENDER } from "@/lib/api";
+import type { Lang } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 
 // Dropdown dengan bingkai dan panah yang seragam di semua browser.
 export function SelectField({
@@ -52,12 +54,21 @@ export function SelectField({
 }
 
 // Pilihan "Dari kalender". Atribut name="from" dipakai aturan :has() di globals.css.
-export function FromField({ defaultValue, className }: { defaultValue: string; className?: string }) {
+export function FromField({
+  lang,
+  defaultValue,
+  className,
+}: {
+  lang: Lang;
+  defaultValue: string;
+  className?: string;
+}) {
+  const t = kamus(lang);
   return (
-    <SelectField label="Dari kalender" name="from" defaultValue={defaultValue} className={className}>
+    <SelectField label={t.form.dariKalender} name="from" defaultValue={defaultValue} className={className}>
       {KALENDER.map((k) => (
         <option key={k.id} value={k.id}>
-          {k.label}
+          {t.kalender[k.id]}
         </option>
       ))}
     </SelectField>
@@ -66,12 +77,13 @@ export function FromField({ defaultValue, className }: { defaultValue: string; c
 
 // Contoh format untuk kalender asal yang sedang dipilih. Kelima contoh dirender,
 // lalu globals.css (.format-hint) hanya menampilkan yang cocok dengan pilihan.
-export function FormatHint() {
+export function FormatHint({ lang }: { lang: Lang }) {
+  const t = kamus(lang);
   return (
     <span className="format-hint">
       {KALENDER.map((k) => (
         <span key={k.id} data-for={k.id}>
-          Contoh format {k.label}: <span className="font-mono text-ink">{k.contoh}</span>
+          {t.form.contohFormat(t.kalender[k.id])} <span className="font-mono text-ink">{k.contoh}</span>
         </span>
       ))}
     </span>

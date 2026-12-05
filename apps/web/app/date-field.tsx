@@ -1,6 +1,8 @@
 "use client";
 
 import { type ChangeEvent, useRef } from "react";
+import type { Lang } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 
 // Kolom "Tanggal" dengan ikon kalender.
 // Kolom teksnya tetap bebas diketik (format Maya "13.0.14.1.7" atau tahun negatif tidak bisa
@@ -8,13 +10,16 @@ import { type ChangeEvent, useRef } from "react";
 // diklik, browser menampilkan pemilih tanggalnya sendiri. Tanggal yang dipilih selalu Gregorian,
 // jadi kolom teks diisi dan "Dari kalender" dipindah ke Gregorian.
 export default function DateField({
+  lang,
   defaultValue,
   className = "",
 }: {
+  lang: Lang;
   defaultValue: string;
   className?: string;
 }) {
   const teks = useRef<HTMLInputElement>(null);
+  const t = kamus(lang).form;
 
   function pilih(e: ChangeEvent<HTMLInputElement>) {
     const nilai = e.currentTarget.value; // "TTTT-BB-HH", atau "" kalau dikosongkan
@@ -26,7 +31,7 @@ export default function DateField({
 
   return (
     <div className={`flex flex-col gap-1.5 text-sm text-muted ${className}`}>
-      <label htmlFor="tanggal">Tanggal</label>
+      <label htmlFor="tanggal">{t.tanggal}</label>
       <div className="field flex h-12">
         <input
           ref={teks}
@@ -39,7 +44,7 @@ export default function DateField({
           className="min-w-0 flex-1 bg-transparent px-3 font-mono text-base text-ink"
         />
         <span
-          title="Pilih dari kalender (Gregorian)"
+          title={t.pilihDariKalender}
           className="relative flex w-12 shrink-0 items-center justify-center border-l border-rule text-muted transition-colors focus-within:bg-chip focus-within:text-accent hover:bg-chip hover:text-accent"
         >
           <svg
@@ -62,7 +67,7 @@ export default function DateField({
             type="date"
             min="0001-01-01"
             max="9999-12-31"
-            aria-label="Pilih tanggal Gregorian dari kalender"
+            aria-label={t.pilihTanggalGregorian}
             onChange={pilih}
             className="date-pick absolute inset-0 size-full cursor-pointer opacity-0"
           />

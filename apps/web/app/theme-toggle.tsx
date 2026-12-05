@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Lang } from "@/lib/i18n";
+import { kamus } from "@/lib/kamus";
 
 type Tema = "terang" | "gelap";
 
@@ -23,7 +25,8 @@ function berlangganan(callback: () => void) {
   };
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ lang }: { lang: Lang }) {
+  const t = kamus(lang).tema;
   // Di server tema belum diketahui (null); di browser dibaca dari <html> dan media query.
   const tema = useSyncExternalStore(berlangganan, temaSekarang, () => null);
   const berikutnya: Tema = tema === "gelap" ? "terang" : "gelap";
@@ -42,8 +45,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={ganti}
-      aria-label={tema ? `Ganti ke tema ${berikutnya}` : "Ganti tema"}
-      title={tema ? `Ganti ke tema ${berikutnya}` : "Ganti tema"}
+      aria-label={tema ? t.gantiKe(berikutnya) : t.ganti}
+      title={tema ? t.gantiKe(berikutnya) : t.ganti}
       className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-current/40 transition hover:rotate-[18deg] hover:bg-white/10"
     >
       <svg
