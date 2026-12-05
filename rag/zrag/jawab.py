@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 from zrag.dense import PRODUKSI, cari
 from zrag.embed import CloudflareBgeM3, GalatHTTP, post_json, rahasia
 from zrag.search import load_chunks, search
+from zrag.text import detect_lang
 from zrag.tools import TOOLS, jalankan
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -100,7 +101,17 @@ def blok_sumber(sumber: list[dict]) -> str:
     return "\n\n".join(bagian)
 
 
+# Aturan 6 saja tidak cukup: dengan prompt sistem dan sumber berbahasa Indonesia, model
+# kadang menjawab pertanyaan berbahasa Inggris dalam bahasa Indonesia. Bahasa pertanyaan
+# dideteksi (sama dengan deteksi untuk BM25) lalu ditulis eksplisit di akhir pesan pengguna.
+BAHASA_JAWABAN = {
+    "id": "BAHASA JAWABAN: Indonesia.",
+    "en": "ANSWER LANGUAGE: English. Write the whole answer in English.",
+}
+
+
 def pesan_awal(pertanyaan: str, sumber: list[dict], hari_ini: str) -> list[dict]:
+    lang = detect_lang(pertanyaan)
     return [
         {
             "role": "system",
@@ -109,7 +120,10 @@ def pesan_awal(pertanyaan: str, sumber: list[dict], hari_ini: str) -> list[dict]
             ),
         },
         {"role": "user", "content": f"SUMBER:\n\n{blok_sumber(sumber)}"},
-        {"role": "user", "content": f"PERTANYAAN:\n{pertanyaan}"},
+        {
+            "role": "user",
+            "content": f"PERTANYAAN:\n{pertanyaan}\n\n{BAHASA_JAWABAN[lang]}",
+        },
     ]
 
 
@@ -199,6 +213,7 @@ def jawab(
         sumber, retrieval = ambil_sumber(pertanyaan)
     hari_ini = hari_ini or datetime.now(ZoneInfo("Asia/Jakarta")).date().isoformat()
     messages = pesan_awal(pertanyaan, sumber, hari_ini)
+    lang = detect_lang(pertanyaan)  # label hasil tool mengikuti bahasa pertanyaan
     tool_log: list[dict] = []
     token = 0
     for _ in range(MAKS_PUTARAN_TOOL + 1):
@@ -216,7 +231,9 @@ def jawab(
             }
         )
         for p in panggilan:
-            argumen, hasil = jalankan(p["function"]["name"], p["function"]["arguments"])
+            argumen, hasil = jalankan(
+                p["function"]["name"], p["function"]["arguments"], lang
+            )
             tool_log.append(
                 {"nama": p["function"]["name"], "argumen": argumen, "hasil": hasil}
             )

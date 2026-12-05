@@ -33,7 +33,17 @@ def test_pesan_awal_memisahkan_sumber_dan_pertanyaan():
     assert "2026-11-06" in pesan[0]["content"]
     assert modul.KANARI in pesan[0]["content"]
     assert '<sumber nomor="2" dokumen="d" bagian="D › B">' in pesan[1]["content"]
-    assert pesan[2]["content"].endswith("Apa itu?")
+    assert pesan[2]["content"].startswith("PERTANYAAN:\nApa itu?")
+    assert pesan[2]["content"].endswith(modul.BAHASA_JAWABAN["id"])
+
+
+def test_bahasa_jawaban_mengikuti_bahasa_pertanyaan():
+    pesan = pesan_awal(
+        "When are the leap years in the tabular Hijri calendar?", SUMBER, "x"
+    )
+    assert pesan[2]["content"].endswith(modul.BAHASA_JAWABAN["en"])
+    pesan = pesan_awal("Apa itu Calendar Round Maya?", SUMBER, "x")
+    assert pesan[2]["content"].endswith(modul.BAHASA_JAWABAN["id"])
 
 
 def test_setiap_dokumen_punya_url_dan_atribusi():
