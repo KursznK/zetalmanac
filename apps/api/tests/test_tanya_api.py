@@ -15,8 +15,9 @@ def pasang(monkeypatch, secret="rahasia", lolos=True, hasil=None):
         dipanggil["verifikasi"] = (token, ip)
         return lolos
 
-    def tanya(pertanyaan):
+    def tanya(pertanyaan, bahasa="id"):
         dipanggil["tanya"] = pertanyaan
+        dipanggil["bahasa"] = bahasa
         return hasil or {"status": "dijawab", "jawaban": "Jawaban [1].", "sumber": []}
 
     monkeypatch.setattr(modul, "verifikasi_turnstile", verifikasi)
@@ -54,6 +55,25 @@ def test_berhasil_tanpa_cache_dan_tanpa_field_internal(monkeypatch):
     assert r.status_code == 200
     assert r.headers["cache-control"] == "no-store"
     assert r.json() == {"status": "ditolak_keluaran", "pesan": "Ditolak."}
+
+
+def test_bahasa_inggris_diteruskan_dan_galat_inggris(monkeypatch):
+    dipanggil = pasang(monkeypatch)
+    r = client.post("/v1/tanya", json={**BODY, "bahasa": "en"})
+    assert r.status_code == 200
+    assert dipanggil["bahasa"] == "en"
+
+    pasang(monkeypatch, lolos=False)
+    r = client.post("/v1/tanya", json={**BODY, "bahasa": "en"})
+    assert r.status_code == 403
+    assert r.json()["detail"].startswith("Bot verification failed")
+
+
+def test_tanpa_bahasa_tetap_indonesia(monkeypatch):
+    dipanggil = pasang(monkeypatch)
+    client.post("/v1/tanya", json=BODY)
+    assert dipanggil["bahasa"] == "id"
+    assert client.post("/v1/tanya", json={**BODY, "bahasa": "fr"}).status_code == 422
 
 
 def test_body_tidak_valid_422(monkeypatch):

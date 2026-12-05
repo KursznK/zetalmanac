@@ -27,21 +27,41 @@ RANTAI_MODEL = (MODEL_UTAMA, "qwen/qwen3.8-27b")
 PERCOBAAN_WEB = 2
 MAKS_JEDA_WEB = 3.0
 
+# Pesan status untuk pengunjung, dalam bahasa halaman (bukan bahasa pertanyaan).
+# Jawaban LLM sendiri tetap mengikuti bahasa pertanyaan (aturan 6 di prompt sistem).
 PESAN = {
-    "ditolak_input": "Pertanyaan kosong atau terlalu panjang (maksimal 500 karakter).",
-    "ditolak_injeksi": (
-        "Pertanyaan ini terdeteksi sebagai upaya mengubah aturan asisten, jadi tidak diproses. "
-        "Silakan ajukan pertanyaan tentang kalender."
-    ),
-    "ditolak_keluaran": (
-        "Jawaban yang dihasilkan tidak lolos pemeriksaan keamanan, jadi tidak ditampilkan. "
-        "Silakan ajukan pertanyaan dengan kalimat lain."
-    ),
-    "cadangan": (
-        "Asisten AI sedang tidak tersedia (kuota harian mungkin habis). Berikut potongan sumber "
-        "yang paling relevan dengan pertanyaanmu."
-    ),
+    "id": {
+        "ditolak_input": "Pertanyaan kosong atau terlalu panjang (maksimal 500 karakter).",
+        "ditolak_injeksi": (
+            "Pertanyaan ini terdeteksi sebagai upaya mengubah aturan asisten, jadi tidak diproses. "
+            "Silakan ajukan pertanyaan tentang kalender."
+        ),
+        "ditolak_keluaran": (
+            "Jawaban yang dihasilkan tidak lolos pemeriksaan keamanan, jadi tidak ditampilkan. "
+            "Silakan ajukan pertanyaan dengan kalimat lain."
+        ),
+        "cadangan": (
+            "Asisten AI sedang tidak tersedia (kuota harian mungkin habis). Berikut potongan sumber "
+            "yang paling relevan dengan pertanyaanmu."
+        ),
+    },
+    "en": {
+        "ditolak_input": "The question is empty or too long (500 characters at most).",
+        "ditolak_injeksi": (
+            "This question looks like an attempt to change the assistant's rules, so it was not "
+            "processed. Please ask a question about calendars."
+        ),
+        "ditolak_keluaran": (
+            "The generated answer did not pass the safety check, so it is not shown. "
+            "Please try rephrasing your question."
+        ),
+        "cadangan": (
+            "The AI assistant is not available right now (the daily quota may be used up). Here are "
+            "the source passages most relevant to your question."
+        ),
+    },
 }
+BAHASA = tuple(PESAN)
 
 
 def _sumber_tampil(sumber: list[dict], nomor: list[int] | None = None) -> list[dict]:
@@ -65,14 +85,20 @@ def _sumber_tampil(sumber: list[dict], nomor: list[int] | None = None) -> list[d
     return hasil
 
 
-def tanya(pertanyaan: str, rantai: tuple[str, ...] = RANTAI_MODEL) -> dict:
-    """Satu permintaan dari pengunjung. Selalu mengembalikan dict (tidak melempar galat)."""
+def tanya(
+    pertanyaan: str, rantai: tuple[str, ...] = RANTAI_MODEL, bahasa: str = "id"
+) -> dict:
+    """Satu permintaan dari pengunjung. Selalu mengembalikan dict (tidak melempar galat).
+
+    bahasa: bahasa halaman ("id" atau "en") untuk pesan status. Nilai lain dianggap "id".
+    """
+    pesan = PESAN.get(bahasa, PESAN["id"])
     try:
         teks = bersihkan(pertanyaan)
     except InputDitolak as e:
         return {
             "status": "ditolak_input",
-            "pesan": PESAN["ditolak_input"],
+            "pesan": pesan["ditolak_input"],
             "alasan": str(e),
         }
 
@@ -80,7 +106,7 @@ def tanya(pertanyaan: str, rantai: tuple[str, ...] = RANTAI_MODEL) -> dict:
     if skor is not None and skor >= AMBANG_INJEKSI:
         return {
             "status": "ditolak_injeksi",
-            "pesan": PESAN["ditolak_injeksi"],
+            "pesan": pesan["ditolak_injeksi"],
             "skor_injeksi": skor,
         }
 
@@ -103,7 +129,7 @@ def tanya(pertanyaan: str, rantai: tuple[str, ...] = RANTAI_MODEL) -> dict:
         if masalah:
             return {
                 "status": "ditolak_keluaran",
-                "pesan": PESAN["ditolak_keluaran"],
+                "pesan": pesan["ditolak_keluaran"],
                 "masalah": masalah,
                 "skor_injeksi": skor,
                 "model": model,
@@ -124,7 +150,7 @@ def tanya(pertanyaan: str, rantai: tuple[str, ...] = RANTAI_MODEL) -> dict:
         }
     return {
         "status": "cadangan",
-        "pesan": PESAN["cadangan"],
+        "pesan": pesan["cadangan"],
         "sumber": _sumber_tampil(sumber[:3]),
         "retrieval": retrieval,
         "skor_injeksi": skor,

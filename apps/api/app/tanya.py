@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -33,6 +33,20 @@ class Permintaan(BaseModel):
     # Batas longgar di sini hanya penjaga ukuran body; aturan 500 karakter ada di zrag.
     pertanyaan: Annotated[str, Field(max_length=2000)]
     turnstile: Annotated[str, Field(min_length=1, max_length=2048)]
+    # Bahasa halaman, untuk pesan status. Jawaban LLM mengikuti bahasa pertanyaan.
+    bahasa: Literal["id", "en"] = "id"
+
+
+GALAT = {
+    "id": {
+        "belum": "Fitur tanya-jawab belum dikonfigurasi.",
+        "turnstile": "Verifikasi anti-bot gagal atau kedaluwarsa. Muat ulang halaman lalu coba lagi.",
+    },
+    "en": {
+        "belum": "The question-and-answer feature is not configured yet.",
+        "turnstile": "Bot verification failed or expired. Reload the page and try again.",
+    },
+}
 
 
 def secret_turnstile() -> str | None:
@@ -66,11 +80,11 @@ def ip_pengunjung(request: Request) -> str | None:
     return diteruskan.split(",")[0].strip() or None
 
 
-def jalankan_tanya(pertanyaan: str) -> dict:
+def jalankan_tanya(pertanyaan: str, bahasa: str = "id") -> dict:
     # Diimpor saat dipakai, supaya endpoint konversi tidak ikut memuat zrag (cold start lebih cepat).
     from zrag.tanya import tanya
 
-    return tanya(pertanyaan)
+    return tanya(pertanyaan, bahasa=bahasa)
 
 
 @router.post("/v1/tanya")
@@ -83,13 +97,8 @@ def tanya_endpoint(body: Permintaan, request: Request, response: Response) -> di
     response.headers["Cache-Control"] = "no-store"
     secret = secret_turnstile()
     if not secret:
-        raise HTTPException(
-            status_code=503, detail="Fitur tanya-jawab belum dikonfigurasi."
-        )
+        raise HTTPException(status_code=503, detail=GALAT[body.bahasa]["belum"])
     if not verifikasi_turnstile(body.turnstile, secret, ip_pengunjung(request)):
-        raise HTTPException(
-            status_code=403,
-            detail="Verifikasi anti-bot gagal atau kedaluwarsa. Muat ulang halaman lalu coba lagi.",
-        )
-    hasil = jalankan_tanya(body.pertanyaan)
+        raise HTTPException(status_code=403, detail=GALAT[body.bahasa]["turnstile"])
+    hasil = jalankan_tanya(body.pertanyaan, body.bahasa)
     return {k: v for k, v in hasil.items() if k not in FIELD_INTERNAL}
