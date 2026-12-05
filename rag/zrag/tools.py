@@ -7,6 +7,7 @@ Skema mengikuti format function calling yang dipakai Groq (gaya OpenAI):
 import json
 
 from zetalmanac_core.convert import convert
+from zetalmanac_core.galat import GalatInput
 
 KALENDER = ("gregorian", "julian", "hijri", "china", "maya")
 
@@ -48,18 +49,45 @@ KONVERSI = {
 
 TOOLS = [KONVERSI]
 
-CATATAN_HIJRIAH = (
-    "Hijriah dihitung dengan hisab urfi (tabular, skema II, epoch sipil). Tanggal resmi yang "
-    "ditetapkan lewat rukyat atau hisab hakiki bisa berbeda 1-2 hari."
-)
+# Kata-kata di hasil tool, dalam bahasa pertanyaan (label tanggal ikut dari zetalmanac_core).
+KATA = {
+    "id": {
+        "catatan": (
+            "Hijriah dihitung dengan hisab urfi (tabular, skema II, epoch sipil). Tanggal resmi "
+            "yang ditetapkan lewat rukyat atau hisab hakiki bisa berbeda 1-2 hari."
+        ),
+        "tahun": "tahun",
+        "kabisat": " - bulan kabisat",
+        "luar_china": "di luar rentang data kalender China (1901-2100)",
+    },
+    "en": {
+        "catatan": (
+            "Hijri dates use the tabular calendar (hisab urfi, scheme II, civil epoch). Official "
+            "dates set by moon sighting or astronomical criteria may differ by 1-2 days."
+        ),
+        "tahun": "year",
+        "kabisat": " - leap month",
+        "luar_china": "outside the Chinese calendar data range (1901-2100)",
+    },
+}
+CATATAN_HIJRIAH = KATA["id"]["catatan"]
 
 
-def konversi_tanggal(kalender: str, tanggal: str, bulan_kabisat: bool = False) -> dict:
-    """Hasil ringkas untuk LLM (hemat token); galat dikembalikan sebagai data, bukan exception."""
+def konversi_tanggal(
+    kalender: str, tanggal: str, bulan_kabisat: bool = False, lang: str = "id"
+) -> dict:
+    """Hasil ringkas untuk LLM (hemat token); galat dikembalikan sebagai data, bukan exception.
+
+    lang ("id"/"en") bukan argumen dari LLM: dipilih sistem dari bahasa pertanyaan.
+    """
+    lang = lang if lang in KATA else "id"
+    kata = KATA[lang]
     if kalender not in KALENDER:
         return {"galat": f"kalender harus salah satu dari {', '.join(KALENDER)}"}
     try:
-        h = convert(kalender, tanggal, leap=bool(bulan_kabisat))
+        h = convert(kalender, tanggal, leap=bool(bulan_kabisat), lang=lang)
+    except GalatInput as e:
+        return {"galat": e.pesan(lang)}
     except ValueError as e:
         return {"galat": str(e)}
     cn = h["china"]
@@ -69,25 +97,28 @@ def konversi_tanggal(kalender: str, tanggal: str, bulan_kabisat: bool = False) -
         "julian": h["julian"]["label"],
         "hijriah": h["hijri"]["label"],
         "china": (
-            f"{cn['label']} tahun {cn['year_ganzhi']} ({cn['year_label']})"
-            + (" - bulan kabisat" if cn["leap"] else "")
+            f"{cn['label']} {kata['tahun']} {cn['year_ganzhi']} ({cn['year_label']})"
+            + (kata["kabisat"] if cn["leap"] else "")
             if cn
-            else "di luar rentang data kalender China (1901-2100)"
+            else kata["luar_china"]
         ),
         "maya": (
             f"{h['maya']['long_count']}, {h['maya']['tzolkin']} {h['maya']['haab']}, "
             f"{h['maya']['lord_of_night']}"
         ),
         "jdn": h["jdn"],
-        "catatan": CATATAN_HIJRIAH,
+        "catatan": kata["catatan"],
     }
 
 
 FUNGSI = {"konversi_tanggal": konversi_tanggal}
 
 
-def jalankan(nama: str, argumen_json: str) -> tuple[dict, dict]:
-    """Jalankan satu panggilan tool dari LLM. Kembalikan (argumen, hasil)."""
+def jalankan(nama: str, argumen_json: str, lang: str = "id") -> tuple[dict, dict]:
+    """Jalankan satu panggilan tool dari LLM. Kembalikan (argumen, hasil).
+
+    lang menentukan bahasa label hasil; argumen dari LLM tidak bisa mengubahnya.
+    """
     try:
         argumen = json.loads(argumen_json or "{}")
     except json.JSONDecodeError:
@@ -99,6 +130,6 @@ def jalankan(nama: str, argumen_json: str) -> tuple[dict, dict]:
     izin = KONVERSI["function"]["parameters"]["properties"]
     bersih = {k: v for k, v in argumen.items() if k in izin}
     try:
-        return argumen, FUNGSI[nama](**bersih)
+        return argumen, FUNGSI[nama](**bersih, lang=lang)
     except TypeError as e:
         return argumen, {"galat": f"argumen tidak lengkap: {e}"}

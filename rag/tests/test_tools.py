@@ -35,3 +35,24 @@ def test_jalankan_tahan_input_aneh():
     )
     assert argumen["lain"] == 1  # dicatat apa adanya, tetapi tidak diteruskan ke fungsi
     assert hasil["gregorian"] == "21 Desember 2012"
+
+
+def test_hasil_tool_dalam_bahasa_inggris():
+    _, hasil = jalankan(
+        "konversi_tanggal", '{"kalender": "hijri", "tanggal": "1448-09-01"}', "en"
+    )
+    assert hasil["gregorian"] == "8 February 2027"
+    assert hasil["hijriah"] == "1 Ramadan 1448 AH"
+    assert hasil["catatan"].startswith("Hijri dates use the tabular calendar")
+    _, galat = jalankan(
+        "konversi_tanggal", '{"kalender": "gregorian", "tanggal": "2026-02-30"}', "en"
+    )
+    assert galat["galat"].startswith("Date 2026-02-30 does not exist")
+
+
+def test_argumen_llm_tidak_bisa_mengganti_bahasa():
+    _, hasil = jalankan(
+        "konversi_tanggal",
+        '{"kalender": "hijri", "tanggal": "1448-09-01", "lang": "en"}',
+    )
+    assert hasil["gregorian"] == "8 Februari 2027"
