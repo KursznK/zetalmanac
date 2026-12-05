@@ -74,7 +74,7 @@ export default function Kisi({
                 <th
                   key={nama}
                   scope="col"
-                  className={`border border-rule bg-chip px-3 py-2 text-left font-caps text-[15px] font-normal tracking-[0.08em] ${
+                  className={`border border-rule bg-chip px-3 py-2 text-left font-caps text-[13px] tracking-[0.08em] ${
                     i === 0 ? "text-accent" : "text-muted"
                   }`}
                 >
@@ -121,7 +121,7 @@ function Rinci({
   return (
     <div className={`min-w-0 ${className}`}>
       <p className="font-caps text-sm tracking-[0.08em] text-muted">{label}</p>
-      <p className="font-serif text-[19px]">{children}</p>
+      <p className="text-[19px] font-medium">{children}</p>
     </div>
   );
 }
@@ -166,7 +166,7 @@ function Sel({
         }`}
       >
         <span className="flex items-start justify-between gap-1">
-          <span className={`font-display text-3xl leading-none ${angka}`}>{h.day}</span>
+          <span className={`font-display text-3xl leading-none tabular-nums ${angka}`}>{h.day}</span>
           {h.china?.zhongqi ? (
             <span className="text-xs text-accent" title={`Zhongqi ${h.china.zhongqi}`}>
               ● {h.china.zhongqi}

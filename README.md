@@ -191,6 +191,6 @@ cd rag && uv run python -m zrag.evaluate
   ([`corpus/LICENSE-CORPUS.md`](corpus/LICENSE-CORPUS.md)). The assistant shows attribution with
   every answer.
 - Search index derived from CC BY-SA sources (`apps/api/data/index/`) is CC BY-SA 4.0.
-- Fonts: Latin Modern, under the GUST Font License ([`apps/web/app/fonts/LISENSI.md`](apps/web/app/fonts/LISENSI.md)).
+- Fonts: Plus Jakarta Sans and Google Sans Code (SIL Open Font License 1.1), and LM Roman 17 for the logo (GUST Font License). Details in [`apps/web/app/fonts/LISENSI.md`](apps/web/app/fonts/LISENSI.md).
 
 Author: Muhamad Zaky Kurniawan.

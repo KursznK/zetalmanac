@@ -48,7 +48,7 @@ export default async function KalenderPage(props: PageProps<"/kalender">) {
     <main className="mx-auto flex max-w-5xl flex-col gap-7 px-6 py-14">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-col gap-1.5">
-          <p className="font-caps tracking-[0.14em] text-accent">Kalender Bulanan</p>
+          <p className="font-caps text-sm tracking-[0.14em] text-accent">Kalender Bulanan</p>
           <h1 className="font-display text-[2.5rem] leading-tight sm:text-5xl">
             {hasil.ok ? `${hasil.data.month_name} ${pilihan.year}` : "Kalender"}
           </h1>
