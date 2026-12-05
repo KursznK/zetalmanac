@@ -57,7 +57,7 @@ export default function ValidasiPage() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-14">
       <div className="flex max-w-3xl flex-col gap-3">
-        <p className="font-caps tracking-[0.14em] text-accent">Validasi</p>
+        <p className="font-caps text-sm tracking-[0.14em] text-accent">Validasi</p>
         <h1 className="font-display text-5xl leading-tight">Seberapa bisa dipercaya?</h1>
         <p className="text-lg text-muted">
           Setiap kalender diuji berlapis. Halaman ini menampilkan statusnya apa adanya, termasuk
@@ -69,7 +69,7 @@ export default function ValidasiPage() {
         <h2 id="status" className="font-display text-3xl">Status per kalender</h2>
         <div className="overflow-x-auto border border-rule bg-surface">
           <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead className="bg-chip font-caps tracking-[0.08em] text-muted">
+            <thead className="bg-chip font-caps text-sm tracking-[0.08em] text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-normal">Kalender</th>
                 <th scope="col" className="px-4 py-3 font-normal">Pembanding</th>
@@ -80,7 +80,7 @@ export default function ValidasiPage() {
             <tbody>
               {STATUS.map((s) => (
                 <tr key={s.kalender} className="border-t border-rule align-top">
-                  <th scope="row" className="px-4 py-4 font-serif text-lg font-normal">{s.kalender}</th>
+                  <th scope="row" className="px-4 py-4 text-lg font-medium">{s.kalender}</th>
                   <td className="px-4 py-4">{s.pembanding}</td>
                   <td className="px-4 py-4 font-mono">{s.tes}</td>
                   <td className="px-4 py-4">
@@ -105,7 +105,7 @@ export default function ValidasiPage() {
         <dl className="flex flex-col">
           {PENGECUALIAN_CHINA.map(([tanggal, alasan]) => (
             <div key={tanggal} className="flex flex-col gap-1 border-b border-rule py-4">
-              <dt className="font-serif text-lg">{tanggal}</dt>
+              <dt className="text-lg font-semibold">{tanggal}</dt>
               <dd className="text-muted">{alasan}</dd>
             </div>
           ))}
@@ -128,7 +128,7 @@ export default function ValidasiPage() {
           ].map(([judul, isi], i) => (
             <li key={judul} className="flex min-w-0 flex-[1_1_11rem] flex-col gap-1 border-t-2 border-ink pt-3">
               <span className="font-mono text-accent">{String(i + 1).padStart(2, "0")}</span>
-              <strong className="font-serif text-xl font-normal">{judul}</strong>
+              <strong className="text-xl font-semibold">{judul}</strong>
               <span className="text-sm text-muted">{isi}</span>
             </li>
           ))}

@@ -41,7 +41,7 @@ export default async function KonversiPage(props: PageProps<"/konversi">) {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-14">
       <div className="flex flex-col gap-2">
-        <p className="font-caps tracking-[0.14em] text-accent">Konversi</p>
+        <p className="font-caps text-sm tracking-[0.14em] text-accent">Konversi</p>
         <h1 className="font-display text-[2.5rem] leading-tight sm:text-5xl">Konversi Tanggal</h1>
       </div>
 
@@ -138,13 +138,13 @@ function Kartu({
   return (
     <div className="kartu-angkat flex min-w-0 flex-[1_1_17.5rem] flex-col gap-1 border border-rule bg-surface pt-3.5 pr-3.5 pb-4.5 pl-5">
       <div className="flex min-h-9 items-center gap-2.5">
-        <h3 className="font-caps tracking-[0.08em] text-muted">{judul}</h3>
+        <h3 className="font-caps text-sm tracking-[0.08em] text-muted">{judul}</h3>
         {asal ? (
           <span className="border border-accent px-2 text-xs leading-normal font-bold text-accent">Asal</span>
         ) : null}
         <CopyButton teks={utama} label={`Salin hasil ${judul}`} />
       </div>
-      <p className="pr-1.5 font-serif text-[22px] leading-snug">{utama}</p>
+      <p className="pr-1.5 text-[22px] leading-snug font-medium">{utama}</p>
       {catatan ? <p className="pr-1.5 text-sm text-muted">{catatan}</p> : null}
     </div>
   );
@@ -225,7 +225,7 @@ function Hasil({ data, asal }: { data: HasilKonversi; asal: Kalender }) {
 function BlokLangkah({ judul, langkah }: { judul: string; langkah: Langkah[] }) {
   return (
     <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-3 p-5">
-      <h3 className="font-serif text-xl">{judul}</h3>
+      <h3 className="text-xl font-semibold">{judul}</h3>
       <ol className="flex list-decimal flex-col gap-3 pl-6">
         {langkah.map((l) => (
           <li key={l.judul}>

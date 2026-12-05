@@ -66,11 +66,23 @@
   --color-btn-bg: var(--btn-bg);
   --color-btn-ink: var(--btn-ink);
 
-  --font-sans: var(--font-lm-sans), "CMU Sans Serif", system-ui, sans-serif;
-  --font-serif: var(--font-lm-roman), "CMU Serif", Georgia, serif;
-  --font-display: var(--font-lm-roman17), var(--font-lm-roman), Georgia, serif;
-  --font-caps: var(--font-lm-caps), Georgia, serif;
-  --font-mono: var(--font-lm-mono), ui-monospace, monospace;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-sans-code), ui-monospace, monospace;
+  --font-logo: var(--font-lm-roman17), Georgia, serif;
+}
+
+/* Judul: Plus Jakarta Sans setengah tebal, jarak huruf sedikit dirapatkan (bukan -0.02em: spasi antarkata jadi terlalu sempit). */
+@utility font-display {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Label kapital (sebelumnya LM Roman Caps). Fitur "case" menyesuaikan tanda baca dengan huruf kapital.
+   Ukuran dan jarak huruf diatur di tiap pemakaian (text-sm, tracking-[…]). */
+@utility font-caps {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-feature-settings: "case";
 }
 
 body {

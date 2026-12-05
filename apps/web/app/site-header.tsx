@@ -11,7 +11,7 @@ export default function SiteHeader() {
             <circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M17 2 A15 15 0 0 1 17 32 A9 15 0 0 0 17 2 Z" fill="currentColor" />
           </svg>
-          <span className="font-display text-2xl">Zetalmanac</span>
+          <span className="font-logo text-2xl">Zetalmanac</span>
         </Link>
         <NavLinks />
         <ThemeToggle />

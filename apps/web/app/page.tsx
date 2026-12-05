@@ -23,7 +23,7 @@ export default async function Home() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-14 px-6 py-16">
       <section className="flex flex-col gap-5">
-        <p className="font-caps tracking-[0.14em] text-accent">Konverter Kalender</p>
+        <p className="font-caps text-sm tracking-[0.14em] text-accent">Konverter Kalender</p>
         <h1 className="font-display text-[2.5rem] leading-tight text-balance sm:text-6xl">
           Konversi 5 Kalender Sekaligus
         </h1>
@@ -89,7 +89,7 @@ export default async function Home() {
                     className="kartu-angkat flex items-center gap-4 border border-rule bg-surface px-5 py-3.5"
                   >
                     <span className="flex min-w-17 flex-col gap-1">
-                      <span className="font-display text-4xl leading-none text-accent">
+                      <span className="font-display text-4xl leading-none text-accent tabular-nums">
                         {a.hari_lagi === 0 ? "Hari ini" : a.hari_lagi}
                       </span>
                       {a.hari_lagi === 0 ? null : (
@@ -140,7 +140,7 @@ export default async function Home() {
           ].map(([nomor, judul, isi]) => (
             <div key={nomor} className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2 border-t-2 border-ink pt-4">
               <p className="font-mono text-accent">{nomor}</p>
-              <h3 className="font-serif text-2xl">{judul}</h3>
+              <h3 className="text-2xl font-semibold">{judul}</h3>
               <p className="text-muted">{isi}</p>
             </div>
           ))}
@@ -172,9 +172,9 @@ function HariIni({ data }: { data: HasilKonversi }) {
           key={judul}
           className="flex flex-wrap gap-x-6 gap-y-1 border-b border-rule px-6 py-4 transition-colors last:border-b-0 hover:bg-chip"
         >
-          <dt className="flex-[0_0_10rem] font-caps tracking-[0.08em] text-muted">{judul}</dt>
+          <dt className="flex-[0_0_10rem] font-caps text-sm tracking-[0.08em] text-muted">{judul}</dt>
           <dd className="flex min-w-0 flex-[1_1_16rem] flex-col">
-            <span className="font-serif text-xl">{utama}</span>
+            <span className="text-xl font-medium">{utama}</span>
             {catatan ? <span className="text-sm text-muted">{catatan}</span> : null}
           </dd>
         </div>
